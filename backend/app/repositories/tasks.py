@@ -52,7 +52,8 @@ class TaskRepository:
                 Task.status.in_(OPEN_TASKS),
                 Task.due_at.between(start, end),
             )
-            .order_by(Task.due_at, Task.created_at, Task.id)
+            # Tasks from one email are created at the same moment. The key has their number.
+            .order_by(Task.due_at, Task.created_at, Task.dedupe_key, Task.id)
         )
         return found.all()
 
