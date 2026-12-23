@@ -1,0 +1,44 @@
+# Technical decisions
+
+What was decided, why, and where the project differs from [the plan](../JARVIS_AI_IMPLEMENTATION_PLAN.md). Decisions marked **owner** were the owner's own.
+
+## Where it differs from the plan
+
+| Plan | Here | Why |
+|---|---|---|
+| Google Gemini | **Owner.** Gemma 4 E4B on llama.cpp, on the owner's own machine | No cost, and mail does not go to an AI company. Google may use what is sent to the unpaid tier, and its terms say not to send personal data there. Gemini is still there: `LLM_PROVIDER=gemini` with a paid key. |
+| AWS EC2 or VPS | **Owner.** Oracle Cloud Always Free | No cost. It is plain Docker Compose, so any Linux server works. |
+| Gmail only | **Owner.** Gmail, Outlook, Microsoft 365 and IMAP | The owner asked for company mail, Outlook and Yahoo. Google's rules mean each Gmail needs its own project. |
+| Semantic retrieval with pgvector "where it provides value" | Not used. The extension is installed. | All notes fit in one question to the model, so nothing has to be searched. Mail is searched by its words. A second model for embeddings would take memory from the first. |
+| `scheduler/` folder | A check once a minute in the worker | The database allows one job for each day, so several workers cannot write two briefings. No library or lock is needed. |
+| `frontend/Dockerfile` | The API serves the built screens | One address, no cross-site settings, no Node on the server. |
+| `agents/memory`, `agents/task` | Part of the email analysis and the assistant | Tasks come out of the analysis in the same step. Nothing is remembered from mail by itself, see below. |
+| `graph/edges.py`, `graph/workflow.py` | One small graph in each `agents/` folder, shared steps in `graph/nodes.py` | Each can be tested, retried and changed alone. |
+| `pages`, `components`, `hooks`, `services`, `types` | `screens/`, `ui.tsx`, `api.ts` | The frontend is small enough for fewer files. |
+| `reminders` table | `tasks.remind_at` | A task has one reminder. |
+| `user_preferences` table | Columns on `users` | Five values for one owner. |
+| `briefing_sources` table | IDs of the emails and tasks inside the briefing | They are only ever read together with it. |
+| `/health` and `/ready` | The same answer at both | Both check the database. `/health/live` only says that the process runs. |
+| `/assistant/history` | The same list as `/assistant/chats` | The screens need one conversation at a time. |
+| New mail "since the last successful sync" in the briefing | The 24 hours before the briefing | Mail is fetched every 10 minutes, so the last sync would leave almost nothing. |
+
+## Email and approval
+
+- **The email pipeline has no tools.** A message can mislead the model, but the model can only fill in a form that the code checks. Only the assistant proposes changes, and each needs a yes.
+- **Memory holds only what the owner wrote or approved.** Otherwise a stranger could plant a "fact" in an email.
+- **Sending has its own permission.** The read permission cannot send. When the owner turns on the briefing by email, Google asks for `gmail.send`, and that token is stored apart from the other and deleted when it is turned off. The code can send only to the owner's own address.
+- **What may have left is not sent again.** Gmail has no key that would recognise a repeat. A refused connection or a "try later" is tried again up to 8 times. A timeout after sending is recorded as `UNCERTAIN`, because the briefing is in Jarvis anyway.
+- **The figures of a briefing come from SQL.** The model adds words. Without it, the briefing is plain but complete, and the email waits for the words for at most an hour.
+
+## Data
+
+- **Mail is kept until the owner sets a limit**, because deleting needs their decision. With a limit, emails, summaries and briefings go. Tasks stay, without the link to the email. The mailbox itself is never changed.
+- **Outgoing mail is stored without its text**, only to know what was answered and who matters.
+- **LangGraph's tables are in their own schema**, made by its own setup command. State holds IDs, not text, and is deleted when a run ends.
+
+## Server
+
+- **Backups are encrypted with a passphrase** before they touch the disk, and each is read to the end after it is written. A restore keeps the database of before under another name.
+- **Going back restores the backup from before the update** together with the old version, because an old version may not understand a newer database.
+- **Monitoring is a call to a free outside service.** Something on the server itself could not say that the server is gone.
+- **Certificates:** Let's Encrypt through certbot, free, renewed by itself.

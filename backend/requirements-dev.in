@@ -1,0 +1,7 @@
+-c requirements.txt
+httpx
+mypy
+pip-audit
+pytest
+pytest-asyncio
+ruff

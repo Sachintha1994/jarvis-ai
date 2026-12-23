@@ -1,0 +1,165 @@
+name: jarvis
+
+x-backend: &backend
+  image: jarvis-backend
+  build: ./backend
+  environment: &backend-env
+    APP_ENV: ${APP_ENV:-local}
+    DEBUG: ${DEBUG:-false}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_USER: ${POSTGRES_USER:-jarvis}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    POSTGRES_DB: ${POSTGRES_DB:-jarvis}
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:${API_PORT:-8000}}
+    GMAIL_ADDRESS: ${GMAIL_ADDRESS:-}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:${API_PORT:-8000}/api/v1/gmail/callback}
+    TOKEN_ENCRYPTION_KEYS: ${TOKEN_ENCRYPTION_KEYS:-}
+    LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jarvis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-jarvis}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      # Reachable from this computer only
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli setup-checkpointer"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/v1/health/live', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *backend-env
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.8-flash}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-600}
+      LLM_MAX_CONTENT_CHARS: ${LLM_MAX_CONTENT_CHARS:-6000}
+      LOCAL_LLM_URL: http://llm:8080
+      LLM_DAILY_TOKEN_LIMIT: ${LLM_DAILY_TOKEN_LIMIT:-500000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_PAID_TIER: ${GEMINI_PAID_TIER:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The worker touches this file every 5 seconds
+      test: ["CMD", "python", "-c", "import os, time; assert time.time() - os.path.getmtime('/tmp/jarvis-worker-alive') < 30"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    # Longer than the worker's own shutdown time
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  # A free language model on this computer. Both parts run only with
+  # COMPOSE_PROFILES=local-llm. The first start downloads about 5 GB.
+  llm-model:
+    <<: *backend
+    profiles: ["local-llm"]
+    command: ["python", "-m", "app.cli", "download-model", "/models/model.gguf"]
+    volumes:
+      - llm_models:/models
+
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server-b13209
+    profiles: ["local-llm"]
+    # No published port, so only the other containers can reach it
+    environment:
+      LLM_THREADS: ${LLM_THREADS:-}
+    # By itself the server takes half of Docker's processors, which is slow on a laptop. This
+    # takes all but two. With --swa-full it reads the same instructions once, not for each mail.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        all=$$(nproc)
+        if [ "$$all" -gt 4 ]; then all=$$((all - 2)); fi
+        exec /app/llama-server --model /models/model.gguf --host 0.0.0.0 --port 8080 \
+          --ctx-size 8192 --parallel 1 --cache-ram 0 --swa-full --offline \
+          --threads "$${LLM_THREADS:-$$all}"
+    volumes:
+      - llm_models:/models:ro
+    depends_on:
+      llm-model:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # One encrypted backup a day, kept for 14 days. Runs with "backup" in COMPOSE_PROFILES.
+  backup:
+    image: pgvector/pgvector:pg17
+    profiles: ["backup"]
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-jarvis}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-jarvis}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ./infrastructure/backup/backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    # The image would otherwise make an empty volume for a database of its own
+    tmpfs: [/var/lib/postgresql/data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'jarvis-*.dump.gpg' -mmin -1560 | grep -q ."]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  llm_models:
+  postgres_data:
