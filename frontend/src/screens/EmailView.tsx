@@ -24,7 +24,7 @@ export function EmailView({ id }: { id: string }) {
       {data && (
         <>
           <div>
-            <h1 className="max-w-4xl text-2xl font-semibold text-balance break-words sm:text-3xl">{data.subject || "(no subject)"}</h1>
+            <h1 className="max-w-4xl text-2xl font-medium text-balance break-words sm:text-3xl">{data.subject || "(no subject)"}</h1>
             <div className="mt-4 flex items-start gap-3.5">
               <Avatar name={data.sender.name || data.sender.address} />
               <div className="min-w-0">

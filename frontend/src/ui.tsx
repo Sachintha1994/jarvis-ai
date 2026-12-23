@@ -104,7 +104,7 @@ export function Heading({ title, children, note }: { title: string; children?: R
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold text-balance sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-medium text-balance sm:text-3xl">{title}</h1>
         {note && <p className="mt-1 max-w-2xl text-muted">{note}</p>}
       </div>
       {children}
@@ -152,7 +152,7 @@ export function Tabs({ label, items, scope = false }: { label: string; items: { 
   const look = (active: boolean) =>
     scope
       ? `border-b-2 px-1 py-2.5 ${active ? "border-accent text-ink" : "border-transparent text-muted hover:border-edge hover:text-ink"}`
-      : `rounded-full border px-3.5 py-2 md:py-1.5 ${active ? "border-action bg-action text-action-ink" : "border-line bg-surface hover:border-edge hover:bg-sunken"}`;
+      : `rounded-full border px-3.5 py-2 md:py-1.5 ${active ? "border-accent bg-action text-action-ink" : "border-line bg-surface hover:border-edge hover:bg-sunken"}`;
   return (
     <nav
       ref={row}

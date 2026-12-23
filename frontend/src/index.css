@@ -1,4 +1,4 @@
-@import "@fontsource-variable/mona-sans/wdth.css";
+@import "@fontsource-variable/tasa-orbiter";
 @import "tailwindcss";
 
 /*
@@ -23,9 +23,9 @@
   --lime-ink: #0a0a0a;
   /* The knob of a switch that is on, which has --accent behind it */
   --knob: light-dark(#c7ff2e, #0a0a0a);
-  /* The main button */
-  --action: light-dark(#0a0a0a, #c7ff2e);
-  --action-ink: light-dark(#f7f7f1, #0a0a0a);
+  /* The primary colour: the main button and what is chosen, the same on a light and a dark page */
+  --action: #c7ff2e;
+  --action-ink: #0a0a0a;
   --accent: light-dark(#0a0a0a, #c7ff2e);
   --accent-soft: light-dark(#eef8d3, #20280f);
   --bar: light-dark(#c9d0d6, #444b51);
@@ -68,7 +68,7 @@
   --color-important: var(--important);
   --color-important-soft: var(--important-soft);
   --color-notice: var(--notice);
-  --font-sans: "Mona Sans Variable", system-ui, -apple-system, "Segoe UI", "Noto Sans Sinhala", "Iskoola Pota", sans-serif;
+  --font-sans: "TASA Orbiter Variable", system-ui, -apple-system, "Segoe UI", "Noto Sans Sinhala", "Iskoola Pota", sans-serif;
 }
 
 @layer base {
@@ -77,13 +77,13 @@
     color: var(--ink);
     font-size: 0.9375rem;
     line-height: 1.5;
-  }
-  /* The wide cut of the same font, for titles and large figures */
-  h1,
-  .wide {
-    font-stretch: 116%;
+    /* The font is spaced widely by itself */
     letter-spacing: -0.02em;
-    word-spacing: 0.08em;
+  }
+  /* Titles and large figures */
+  h1,
+  .large {
+    letter-spacing: -0.04em;
   }
   :focus-visible {
     outline: 2px solid var(--accent);

@@ -81,7 +81,7 @@ function Frame({ user }: { user: User }) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[14rem_1fr]">
       <header className="flex items-center border-white/10 bg-brand px-4 py-2.5 text-brand-ink md:sticky md:border-r md:top-0 md:h-dvh md:flex-col md:items-stretch md:overflow-y-auto md:px-3 md:py-5">
-        <a href="#/" className="flex items-center gap-2.5 wide text-lg font-semibold focus-visible:outline-lime md:mb-6 md:px-3">
+        <a href="#/" className="flex items-center gap-2.5 large text-lg font-semibold focus-visible:outline-lime md:mb-6 md:px-3">
           <img src="/icon.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/25" />
           Jarvis
         </a>
@@ -223,7 +223,7 @@ function Screen({ section, id, user }: { section: string; id: string | undefined
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">This page does not exist</h1>
+      <h1 className="text-2xl font-medium">This page does not exist</h1>
       <Button onClick={() => (window.location.hash = "#/")}>Go to the overview</Button>
     </div>
   );

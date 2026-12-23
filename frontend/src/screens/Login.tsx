@@ -24,7 +24,7 @@ export function Login() {
       <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-2xl bg-surface p-7 sm:p-9">
         <div>
           <img src="/icon.svg" alt="" className="mb-5 size-12" />
-          <h1 className="text-2xl font-semibold">Log in to Jarvis</h1>
+          <h1 className="text-2xl font-medium">Log in to Jarvis</h1>
           <p className="mt-1 text-muted">Use your Jarvis password, not the one of your mail.</p>
         </div>
         <label className="block font-medium">
