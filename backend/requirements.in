@@ -1,0 +1,16 @@
+alembic
+argon2-cffi
+cryptography
+fastapi
+httpx2
+langchain-google-genai
+langgraph
+langgraph-checkpoint-postgres
+psycopg-pool
+psycopg[binary]
+pydantic
+pydantic-settings
+sqlalchemy[asyncio]
+structlog
+tzdata
+uvicorn

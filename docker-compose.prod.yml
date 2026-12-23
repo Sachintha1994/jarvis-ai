@@ -1,0 +1,115 @@
+# What a server needs on top of docker-compose.yml. See docs/deployment.md.
+# Used together through COMPOSE_FILE in the server's .env, see infrastructure/server.env.example.
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-production: &production
+  APP_ENV: production
+  DEBUG: "false"
+  APP_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env}
+  GOOGLE_REDIRECT_URI: https://${DOMAIN}/api/v1/gmail/callback
+
+services:
+  postgres:
+    <<: *logging
+    ports: !reset []
+
+  migrate:
+    <<: *logging
+    environment: *production
+
+  api:
+    <<: *logging
+    ports: !reset []
+    environment:
+      <<: *production
+      # Only the web server can reach the API, and it sets the visitor's real address
+      FORWARDED_ALLOW_IPS: "*"
+
+  worker:
+    <<: *logging
+    environment: *production
+
+  llm-model:
+    <<: *logging
+
+  llm:
+    <<: *logging
+
+  backup:
+    <<: *logging
+    # On a server it is not optional
+    profiles: !reset []
+
+  web:
+    <<: *logging
+    image: nginx:1.30-alpine
+    environment:
+      DOMAIN: ${DOMAIN}
+    # Takes over a renewed certificate within six hours
+    entrypoint: ["sh", "-c", "(while sleep 21600; do nginx -s reload; done) & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./infrastructure/nginx:/etc/nginx/templates:ro
+      - certificates:/etc/letsencrypt:ro
+      - certificate_checks:/var/www/certbot:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nginx -t -q && nc -z 127.0.0.1 443"]
+      interval: 30s
+      timeout: 3s
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  certbot:
+    <<: *logging
+    image: certbot/certbot:v5.12.1
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        trap 'exit 0' TERM
+        while true; do
+          certbot renew --webroot -w /var/www/certbot --non-interactive
+          sleep 43200 & wait $$!
+        done
+    volumes:
+      - certificates:/etc/letsencrypt
+      - certificate_checks:/var/www/certbot
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Checks everything every five minutes, and copies backups off the server
+  operations:
+    <<: *logging
+    image: jarvis-backend
+    build: ./backend
+    command: ["python", "-m", "app.operations"]
+    environment:
+      <<: *production
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-jarvis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-jarvis}
+      LLM_PROVIDER: ${LLM_PROVIDER:-local}
+      BACKUP_UPLOAD_URL: ${BACKUP_UPLOAD_URL:-}
+      MONITOR_PING_URL: ${MONITOR_PING_URL:-}
+    # The backups belong to root
+    user: "0"
+    cap_drop: [ALL]
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  certificates:
+  certificate_checks:

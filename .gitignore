@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Frontend. The build in backend/app/web is committed, so running Jarvis needs no Node.
+node_modules/
+
+# Database dumps
+*.sql.gz
+*.dump
+*.dump.gpg
+/backups/
+
+# Editors and systems
+.idea/
+.vscode/
+.DS_Store
