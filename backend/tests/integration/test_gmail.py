@@ -29,6 +29,7 @@ from app.models import (
     EmailSummary,
     Job,
     OAuthToken,
+    SignIn,
     Task,
     User,
 )
@@ -163,14 +164,45 @@ async def test_a_sign_in_works_once_and_only_in_its_own_session(app: App) -> Non
     assert (await app.return_from_google("forged")).status_code == 409
     assert app.google.requests == []
     assert (await app.return_from_google(state)).status_code == 200
-    assert (await app.return_from_google(state)).status_code == 409
+    asked = len(app.google.requests)
+    again = await app.return_from_google(state)
+    assert (again.status_code, "already done" in again.text) == (200, True)
+    assert len(app.google.requests) == asked
+
+
+async def test_two_starts_do_not_end_each_other(app: App) -> None:
+    """A double click or a second window."""
+    locations = [(await app.browser.get("/api/v1/gmail/auth")).headers["location"] for _ in "ab"]
+    for location in locations:
+        query = parse_qs(urlsplit(location).query)
+        app.google.challenge = query["code_challenge"][0]
+        response = await app.return_from_google(query["state"][0])
+        assert "Gmail is connected" in response.text
+
+
+async def test_a_page_loaded_again_repeats_the_first_problem(app: App) -> None:
+    app.google.scope = "openid"
+    location = (await app.browser.get("/api/v1/gmail/auth")).headers["location"]
+    query = parse_qs(urlsplit(location).query)
+    app.google.challenge = query["code_challenge"][0]
+    first, second = [await app.return_from_google(query["state"][0]) for _ in "ab"]
+    assert (first.status_code, first.text) == (second.status_code, second.text)
+    assert "Permission to read the mail was not given" in second.text
+
+
+async def test_ended_sign_ins_are_deleted_after_a_day(app: App) -> None:
+    await app.connect()
+    await app.sql("UPDATE sign_ins SET expires_at = now() - interval '2 days'")
+    await app.browser.get("/api/v1/gmail/auth")
+    assert (await app.one(SignIn)).used_at is None
 
 
 async def test_an_old_sign_in_expires(app: App) -> None:
     location = (await app.browser.get("/api/v1/gmail/auth")).headers["location"]
-    await app.sql("UPDATE user_sessions SET oauth_expires_at = now()")
+    await app.sql("UPDATE sign_ins SET expires_at = now()")
     state = parse_qs(urlsplit(location).query)["state"][0]
-    assert (await app.return_from_google(state)).status_code == 409
+    response = await app.return_from_google(state)
+    assert (response.status_code, "took too long" in response.text) == (409, True)
 
 
 async def test_refused_permission_is_explained(app: App) -> None:

@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 
 import httpx2
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings
 from app.core.crypto import EncryptionKeyError, TokenCipher
 from app.core.errors import (
+    AppError,
     ConflictError,
     ForbiddenError,
     NotFoundError,
@@ -50,9 +52,9 @@ from app.models import (
     ConnectedAccount,
     OAuthToken,
     Provider,
+    SignIn,
     TokenPurpose,
     User,
-    UserSession,
 )
 from app.repositories.accounts import AccountRepository
 from app.repositories.jobs import JobRepository
@@ -62,7 +64,10 @@ from app.services.auth import CurrentSession, hash_token
 
 logger = get_logger(__name__)
 
-SIGN_IN_LIFETIME = timedelta(minutes=10)
+# Enough for a password, a second factor and Google's warning about an unverified app
+SIGN_IN_LIFETIME = timedelta(minutes=30)
+# How long the answer is known when the browser loads the page again
+SIGN_IN_KEPT = timedelta(days=1)
 REFRESH_BEFORE_EXPIRY = timedelta(minutes=5)
 # The kind of job that emails the briefing, see delivery.py
 DELIVERY_JOB = "briefing_email"
@@ -88,6 +93,18 @@ class Connected:
     address: str
     # The permission to email the briefing, not to read
     sending: bool
+    # This sign-in had already worked, and nothing was done again
+    repeated: bool = False
+
+
+@dataclass(frozen=True, repr=False)
+class _Taken:
+    """What was stored when the sign-in started."""
+
+    account_id: uuid.UUID | None
+    sending: bool
+    verifier_enc: bytes
+    key_version: int
 
 
 @dataclass(frozen=True, repr=False)
@@ -170,13 +187,19 @@ class Mailboxes:
                 ) from exc
             state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(64)
             cipher = self._cipher()
-            stored = await session.get_one(UserSession, current.id)
-            stored.oauth_account_id = account_id
-            stored.oauth_sending = sending
-            stored.oauth_state_hash = hash_token(state)
-            stored.oauth_verifier_enc = cipher.encrypt(verifier, f"{current.id}:verifier")
-            stored.oauth_key_version = cipher.current_version
-            stored.oauth_expires_at = datetime.now(UTC) + SIGN_IN_LIFETIME
+            now = datetime.now(UTC)
+            await SessionRepository(session).forget_sign_ins(current.user_id, now - SIGN_IN_KEPT)
+            session.add(
+                SignIn(
+                    session_id=current.id,
+                    state_hash=hash_token(state),
+                    account_id=account_id,
+                    sending=sending,
+                    verifier_enc=cipher.encrypt(verifier, f"{current.id}:verifier"),
+                    key_version=cipher.current_version,
+                    expires_at=now + SIGN_IN_LIFETIME,
+                )
+            )
             await session.commit()
         if sending and isinstance(oauth, GoogleOAuth):
             return oauth.authorize_url(state, verifier, self.main_address, sending=True)
@@ -185,14 +208,62 @@ class Mailboxes:
     async def finish_connect(
         self, current: CurrentSession, provider: Provider, state: str, code: str
     ) -> Connected:
-        """Store the connection or the permission to send."""
+        """Store the connection or the permission to send. A browser may load this page twice.
+        Then nothing is done again, and the answer is the one of the first time."""
         self._check_encryption()
         async with self._database.session() as session:
-            taken = await SessionRepository(session).take_oauth(current.id, hash_token(state))
+            sign_in = await SessionRepository(session).lock_sign_in(current.id, hash_token(state))
+            if sign_in is None:
+                raise ConflictError("Jarvis does not know this sign-in. Start again.")
+            if sign_in.used_at is not None:
+                return await self._earlier_result(session, sign_in, current.user_id)
+            if sign_in.expires_at <= datetime.now(UTC) or sign_in.verifier_enc is None:
+                raise ConflictError("This sign-in took too long and has expired. Start again.")
+            taken = _Taken(
+                sign_in.account_id, sign_in.sending, sign_in.verifier_enc, sign_in.key_version
+            )
             # Used up from here on, whatever happens next
+            sign_in.used_at, sign_in.verifier_enc = datetime.now(UTC), None
             await session.commit()
-            if taken is None:
-                raise ConflictError("This sign-in has expired or was already used. Start again.")
+        try:
+            connected = await self._connect(current, provider, taken, code)
+        except AppError as exc:
+            logger.warning(
+                "sign_in_failed", provider=provider, sending=taken.sending, code=exc.code
+            )
+            await self._keep_result(sign_in.id, exc.status, exc.detail)
+            raise
+        await self._keep_result(sign_in.id, HTTPStatus.OK, None)
+        return connected
+
+    async def _keep_result(
+        self, sign_in_id: uuid.UUID, status: HTTPStatus, detail: str | None
+    ) -> None:
+        async with self._database.session() as session:
+            sign_in = await session.get(SignIn, sign_in_id)
+            if sign_in is not None:
+                sign_in.result_status, sign_in.result_detail = status, detail
+                await session.commit()
+
+    async def _earlier_result(
+        self, session: AsyncSession, sign_in: SignIn, user_id: uuid.UUID
+    ) -> Connected:
+        if sign_in.result_status is None:
+            raise ConflictError(
+                "This sign-in is still being finished. Look in Jarvis in a moment, and start again "
+                "if nothing changed."
+            )
+        if sign_in.result_status == HTTPStatus.OK:
+            account = await self._find(session, sign_in.account_id, user_id)
+            return Connected(self._address(account), sign_in.sending, repeated=True)
+        error = AppError(sign_in.result_detail or "")
+        error.status = HTTPStatus(sign_in.result_status)
+        raise error
+
+    async def _connect(
+        self, current: CurrentSession, provider: Provider, taken: _Taken, code: str
+    ) -> Connected:
+        async with self._database.session() as session:
             account = await self._find(session, taken.account_id, current.user_id)
         if account is not None and account.provider != provider:
             raise ConflictError("This sign-in belongs to another kind of mailbox. Start again.")
