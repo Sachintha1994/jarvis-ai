@@ -80,11 +80,11 @@ class JobRepository:
         )
         return error
 
-    async def run_now(self, job_id: uuid.UUID) -> None:
+    async def run_now(self, job_id: uuid.UUID, priority: int) -> None:
         await self._session.execute(
             update(Job)
             .where(Job.id == job_id, Job.status == JobStatus.QUEUED)
-            .values(run_at=func.now())
+            .values(run_at=func.now(), priority=priority)
         )
 
     async def restart(self, kind: str, user_id: uuid.UUID) -> None:

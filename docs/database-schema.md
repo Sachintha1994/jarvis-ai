@@ -150,7 +150,7 @@ erDiagram
 | `chat_sessions` **added** | user_id, title | (user_id) |
 | `chat_messages` **added** | chat_session_id, role (`USER`, `ASSISTANT`), content, reply_to, sources (mail the answer is based on), approval_id | unique `reply_to`, so a question gets one answer; (chat_session_id, created_at) |
 | `approvals` **added** | user_id, action_type, payload, payload_sha256, status (`PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`, `EXECUTED`, `FAILED`), graph_thread_id, expires_at, decided_at, executed_at | partial index where `PENDING` |
-| `jobs` **added** | user_id, kind, payload, dedupe_key, status (`QUEUED`, `RUNNING`, `DONE`, `DEAD`), priority (a question goes before waiting mail), run_at, attempts, max_attempts, locked_by, locked_until, last_error | unique (kind, dedupe_key); partial index on run_at where `QUEUED` |
+| `jobs` **added** | user_id, kind, payload, dedupe_key, status (`QUEUED`, `RUNNING`, `DONE`, `DEAD`), priority (questions first, then briefings, then fetching mail, then reading it with the model), run_at, attempts, max_attempts, locked_by, locked_until, last_error | unique (kind, dedupe_key); partial index on run_at where `QUEUED` |
 | `processing_logs` | job_id, step, outcome, duration_ms, model, prompt_version, input_tokens, output_tokens, error_code | (job_id); (created_at) |
 | `audit_logs` **added** | user_id, actor, action, entity_type, entity_id, detail, ip_address | (user_id, created_at desc). A trigger rejects updates, deletes and truncation. |
 
