@@ -59,7 +59,7 @@ export function EmailView({ id }: { id: string }) {
 function Analysis({ email: { analysis, processing_status } }: { email: EmailDetail }) {
   if (!analysis) {
     return (
-      <p className="rounded-xl bg-accent-soft px-5 py-4">
+      <p className="rounded-2xl bg-accent-soft px-5 py-4">
         {processing_status === "PENDING"
           ? "The AI has not read this email yet. The summary appears here when it has."
           : processing_status === "FAILED"

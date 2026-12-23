@@ -1,27 +1,40 @@
+@import "@fontsource-variable/mona-sans/wdth.css";
 @import "tailwindcss";
 
-/* Follows the computer unless the owner chose a theme in Settings */
+/*
+ * The owner's palette: C9D0D6 steel, 6F7780 slate, C7FF2E lime, 0A0A0A black, F7F7F1 ivory. The rest are shades
+ * between them, and one red for what is urgent. Lime is never the colour of text on a light page: nobody could read it.
+ * Follows the computer unless the owner chose a theme in Settings.
+ */
 :root {
   color-scheme: light dark;
-  --plane: light-dark(#f3f6f5, #0c1211);
-  --surface: light-dark(#ffffff, #141c1a);
-  --sunken: light-dark(#ebf0ee, #1e2826);
-  --ink: light-dark(#14201d, #e8efec);
-  --muted: light-dark(#55635f, #9daba7);
-  --line: light-dark(#dde4e1, #283431);
+  --plane: light-dark(#f7f7f1, #0a0a0a);
+  --surface: light-dark(#ffffff, #151617);
+  --sunken: light-dark(#eff0ec, #222527);
+  --ink: light-dark(#0a0a0a, #f7f7f1);
+  /* Slate, a little darker or lighter so that small text stays readable */
+  --muted: light-dark(#596068, #a6aeb6);
+  --line: light-dark(#e0e3e4, #2b2f32);
   /* The edge of something to type in or choose, which has to stand out more than a divider */
-  --edge: light-dark(#84928e, #667672);
-  --brand: light-dark(#12433d, #0b2925);
-  --brand-ink: #ffffff;
-  /* The main button. In the dark theme the brand colour would sink into the page. */
-  --action: light-dark(#12433d, #1c7365);
-  --accent: light-dark(#0b6b5f, #5cc4b2);
-  --accent-soft: light-dark(#e1f1ee, #16312c);
-  --bar: light-dark(#a9cfc7, #2b5d54);
-  --urgent: light-dark(#b42826, #ff918b);
-  --urgent-soft: light-dark(#fdeae8, #3a1d1c);
-  --important: light-dark(#855207, #eebb5b);
-  --important-soft: light-dark(#fcf0d9, #33280f);
+  --edge: #6f7780;
+  --brand: #0a0a0a;
+  --brand-ink: #f7f7f1;
+  --lime: #c7ff2e;
+  --lime-ink: #0a0a0a;
+  /* The knob of a switch that is on, which has --accent behind it */
+  --knob: light-dark(#c7ff2e, #0a0a0a);
+  /* The main button */
+  --action: light-dark(#0a0a0a, #c7ff2e);
+  --action-ink: light-dark(#f7f7f1, #0a0a0a);
+  --accent: light-dark(#0a0a0a, #c7ff2e);
+  --accent-soft: light-dark(#eef8d3, #20280f);
+  --bar: light-dark(#c9d0d6, #444b51);
+  --urgent: light-dark(#b3231c, #ff958c);
+  --urgent-soft: light-dark(#fbe7e4, #3b1b18);
+  --important: light-dark(#0a0a0a, #f7f7f1);
+  --important-soft: light-dark(#c9d0d6, #454c53);
+  /* A quieter steel for a whole box */
+  --notice: light-dark(#e4e8ea, #24292d);
 }
 
 :root[data-theme="light"] {
@@ -42,7 +55,11 @@
   --color-edge: var(--edge);
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
+  --color-lime: var(--lime);
+  --color-lime-ink: var(--lime-ink);
+  --color-knob: var(--knob);
   --color-action: var(--action);
+  --color-action-ink: var(--action-ink);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-bar: var(--bar);
@@ -50,7 +67,8 @@
   --color-urgent-soft: var(--urgent-soft);
   --color-important: var(--important);
   --color-important-soft: var(--important-soft);
-  --font-sans: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "Noto Sans Sinhala", "Iskoola Pota", sans-serif;
+  --color-notice: var(--notice);
+  --font-sans: "Mona Sans Variable", system-ui, -apple-system, "Segoe UI", "Noto Sans Sinhala", "Iskoola Pota", sans-serif;
 }
 
 @layer base {
@@ -60,8 +78,12 @@
     font-size: 0.9375rem;
     line-height: 1.5;
   }
-  h1 {
-    letter-spacing: -0.015em;
+  /* The wide cut of the same font, for titles and large figures */
+  h1,
+  .wide {
+    font-stretch: 116%;
+    letter-spacing: -0.02em;
+    word-spacing: 0.08em;
   }
   :focus-visible {
     outline: 2px solid var(--accent);

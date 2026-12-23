@@ -271,7 +271,7 @@ export function PasswordForm({ known, onDone }: { known?: Mailbox; onDone: () =>
           <input {...plain} name="host" value={host} onChange={(event) => setHost(event.target.value)} />
         </Field>
         <details>
-          <summary className="cursor-pointer text-sm font-medium text-accent">Port and user name</summary>
+          <summary className="w-fit cursor-pointer text-sm font-medium text-accent">Port and user name</summary>
           <div className="mt-3 grid gap-4 sm:grid-cols-[7rem_1fr]">
             <Field label="Port">
               <input {...plain} name="port" type="number" min={1} max={65535} defaultValue={known?.port ?? 993} />

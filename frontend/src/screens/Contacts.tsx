@@ -31,7 +31,7 @@ export function Contacts() {
         <EmptyCard icon="contacts">{q ? "Nobody matches this." : "People appear here when their first email arrives."}</EmptyCard>
       )}
       {items.length > 0 && (
-        <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+        <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
           {items.map((contact) => (
             <ContactRow key={contact.id} contact={contact} />
           ))}

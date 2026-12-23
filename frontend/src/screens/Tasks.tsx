@@ -64,7 +64,7 @@ export function Tasks() {
                 <h2 className={`font-medium ${title === "Overdue" ? "text-urgent" : "text-muted"}`}>{title}</h2>
                 <span className="text-sm text-muted">{plural(rows.length, "task")}</span>
               </div>
-              <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+              <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
                 {rows.map((task) => (
                   <TaskRow key={task.id} task={task} overdue={title === "Overdue"} />
                 ))}
@@ -168,7 +168,7 @@ function TaskForm({ task, close }: { task?: Task; close: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className={`space-y-4 ${task ? "" : "rounded-xl border border-line bg-surface p-5"}`}>
+    <form onSubmit={submit} className={`space-y-4 ${task ? "" : "rounded-2xl border border-line bg-surface p-5"}`}>
       <label className="block">
         <span className="font-medium">What needs doing?</span>
         <input name="title" required maxLength={300} defaultValue={task?.title} autoFocus className={`mt-1 ${FIELD}`} />
