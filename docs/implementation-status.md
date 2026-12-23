@@ -80,7 +80,8 @@ Retention: Settings has "Keep mail for". It is off until the owner chooses 3 mon
 | Talks to the backend | Used by the owner. New screens driven in Chromium against an imitation of the API on 2026-12-23. |
 | Protected pages need a login | Every private address gives 401 without one (test_everyday, test_dashboard) |
 | Data and error states | Checked by hand in Chromium |
-| Responsive | Desktop and phone sizes, light and dark, checked by hand in Chromium |
+| Responsive | Widths from 320 to 1536, light and dark, in Chromium with made-up mail: nothing overflows |
+| Accessible | axe-core, WCAG 2.2 AA rules, on every screen in 10 sizes and themes on 2026-12-23: no findings. Not tried with a screen reader. |
 
 All eight pages of the plan are there. The Gmail page is called Integrations, because it covers every mailbox.
 

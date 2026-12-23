@@ -331,7 +331,7 @@ The build goes to `backend/app/web` and is committed, so rebuild and commit it w
 - `app/services/retention.py`: deletes old mail when the owner chose a limit.
 - `app/operations.py`: checks on a server. `infrastructure/`: web server, backups, deploy scripts.
 - `frontend/src`: `api.ts` holds the API types, `route.ts` the addresses, `ui.tsx` shared parts,
-  `screens/` one file per screen. Mail text is only ever shown as plain text.
+  `icons.tsx` the icons, `index.css` the colours, `screens/` one file per screen. Mail text is only ever shown as plain text.
 
 Also read `docs/database-schema.md` and `docs/langgraph-workflows.md` before changing either, and
 `docs/security.md` before touching login, messages, tokens or sending.

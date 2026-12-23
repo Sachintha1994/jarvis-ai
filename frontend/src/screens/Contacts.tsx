@@ -4,7 +4,7 @@ import { useDeferredValue, useState, type SubmitEvent } from "react";
 import { api, type Contact, type Importance } from "../api";
 import { plural, shortDate } from "../format";
 import { emailsLink } from "../route";
-import { Button, EmptyCard, FIELD, Heading, Problem, Skeleton, TextButton } from "../ui";
+import { Avatar, Button, EmptyCard, FIELD, Heading, IconButton, LINK, Problem, SearchField, Skeleton, Tag } from "../ui";
 
 const IMPORTANCE: Record<Importance, string> = { HIGH: "Important", NORMAL: "Normal", LOW: "Not important" };
 
@@ -19,25 +19,16 @@ export function Contacts() {
   const items = contacts.data?.items ?? [];
   return (
     <div className="space-y-5">
-      <Heading title="Contacts">
-        <input
-          type="search"
-          aria-label="Search names and addresses"
-          placeholder="Search names and addresses"
-          maxLength={200}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          className={`${FIELD} sm:w-72`}
-        />
+      <Heading
+        title="Contacts"
+        note="Everyone who wrote to you. Jarvis takes their importance into account when it judges their mail. It marks people you write to often, and your own choice always wins."
+      >
+        <SearchField label="Search names and addresses" value={text} onChange={setText} />
       </Heading>
-      <p className="max-w-2xl text-muted">
-        Everyone who wrote to you. Jarvis takes their importance into account when it judges their mail. It marks people you write to
-        often, and your own choice always wins.
-      </p>
       {contacts.error && <Problem error={contacts.error} retry={() => void contacts.refetch()} />}
       {contacts.isPending && <Skeleton rows={6} />}
       {contacts.data && items.length === 0 && (
-        <EmptyCard>{q ? "Nobody matches this." : "People appear here when their first email arrives."}</EmptyCard>
+        <EmptyCard icon="contacts">{q ? "Nobody matches this." : "People appear here when their first email arrives."}</EmptyCard>
       )}
       {items.length > 0 && (
         <ul className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -111,26 +102,30 @@ function ContactRow({ contact }: { contact: Contact }) {
     );
   }
   return (
-    <li className="flex items-start gap-4 border-t border-line px-5 py-3 first:border-t-0">
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline gap-x-3">
-          <span className="font-semibold break-words">{contact.name || contact.addresses[0]}</span>
-          {contact.importance !== "NORMAL" && (
-            <span className={`text-sm font-medium ${contact.importance === "HIGH" ? "text-important" : "text-muted"}`}>
-              {IMPORTANCE[contact.importance]}
-            </span>
-          )}
-        </p>
-        <p className="text-muted wrap-anywhere">{contact.addresses.join(", ")}</p>
-        {contact.notes && <p className="break-words whitespace-pre-wrap">{contact.notes}</p>}
-        <p className="text-sm text-muted">
-          <a href={emailsLink({ sender: contact.addresses[0] ?? "" })} className="text-accent hover:underline">
+    <li className="flex items-start gap-3.5 border-t border-line py-3.5 pr-2 pl-4 first:border-t-0 sm:pl-5">
+      <Avatar name={contact.name || (contact.addresses[0] ?? "")} />
+      <div className="grid min-w-0 flex-1 gap-x-6 sm:grid-cols-[1fr_auto]">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold break-words">{contact.name || contact.addresses[0]}</span>
+            {contact.importance === "HIGH" && (
+              <Tag tone="important" icon="flag">
+                {IMPORTANCE.HIGH}
+              </Tag>
+            )}
+            {contact.importance === "LOW" && <Tag>{IMPORTANCE.LOW}</Tag>}
+          </p>
+          <p className="text-muted wrap-anywhere">{contact.addresses.join(", ")}</p>
+          {contact.notes && <p className="mt-1 max-w-[70ch] break-words whitespace-pre-wrap">{contact.notes}</p>}
+        </div>
+        <p className="text-sm text-muted sm:text-right">
+          <a href={emailsLink({ sender: contact.addresses[0] ?? "" })} className={LINK}>
             {plural(contact.email_count, "email")}
           </a>
-          {contact.last_email_at && `, last one ${shortDate(contact.last_email_at)}`}
+          {contact.last_email_at && <span className="max-sm:ml-3 sm:block">Last one {shortDate(contact.last_email_at)}</span>}
         </p>
       </div>
-      <TextButton onClick={() => setEditing(true)}>Edit</TextButton>
+      <IconButton icon="edit" label={`Edit: ${contact.name || contact.addresses[0]}`} onClick={() => setEditing(true)} />
     </li>
   );
 }

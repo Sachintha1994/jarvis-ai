@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { api, type Email, type Overview as Data } from "../api";
 import { Approval } from "../Approval";
 import { ago, deadline, plural, today, weekday } from "../format";
+import { Icon, type IconName } from "../icons";
 import { emailsLink, overviewLink, useRoute } from "../route";
-import { Button, EmailRows, Notice, Panel, Problem, Skeleton, Tabs } from "../ui";
+import { Button, buttonClass, EmailRows, LINK, Meter, Notice, Panel, Problem, Skeleton, Tabs, Tag } from "../ui";
 import { useTaskChange } from "./Tasks";
 
 export function Overview() {
@@ -22,7 +23,7 @@ export function Overview() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-muted">{today()}</p>
-          <h1 className="mt-1 max-w-2xl text-2xl font-semibold text-balance sm:text-3xl">
+          <h1 className="mt-0.5 text-2xl font-semibold text-balance sm:text-3xl">
             {data ? headline(data) : "Overview"}
           </h1>
         </div>
@@ -30,6 +31,7 @@ export function Overview() {
       </div>
       {data && data.mailboxes.length > 1 && (
         <Tabs
+          scope
           label="Mailbox"
           items={[{ id: "", address: "All mailboxes" }, ...data.mailboxes].map(({ id, address }) => ({
             text: address,
@@ -54,13 +56,12 @@ function lastSync({ mailboxes }: Data, chosen: string): string | null {
 
 function headline({ mailboxes, counts }: Data): string {
   if (mailboxes.length === 0 && counts.total === 0) return "Connect a mailbox to begin";
-  const mail = `${plural(counts.total, "email")} in the last 7 days`;
-  if (counts.analysed === 0) return `${mail}, ${counts.today} today`;
+  if (counts.analysed === 0) return `${plural(counts.today, "new email")} today`;
   const parts = [
-    counts.urgent > 0 && `${counts.urgent} urgent`,
+    counts.urgent > 0 && plural(counts.urgent, "urgent email"),
     counts.needs_reply > 0 && `${counts.needs_reply} waiting for your reply`,
   ].filter(Boolean);
-  return parts.length ? `${mail}: ${parts.join(", ")}` : `${mail}, nothing urgent`;
+  return parts.length ? parts.join(", ") : "Nothing urgent in your mail";
 }
 
 function Sync({ last }: { last: string | null }) {
@@ -76,7 +77,7 @@ function Sync({ last }: { last: string | null }) {
   return (
     <div className="flex items-center gap-3 text-sm text-muted">
       <span role="status">{sync.error ? sync.error.message : last ? `Updated ${ago(last)}` : "Fetching your mail"}</span>
-      <Button onClick={() => sync.mutate()} disabled={sync.isPending}>
+      <Button icon="refresh" busy={sync.isPending} onClick={() => sync.mutate()} disabled={sync.isPending}>
         {sync.isPending ? "Checking" : "Check for new mail"}
       </Button>
     </div>
@@ -90,23 +91,34 @@ function Content({ data, mailbox }: { data: Data; mailbox: string }) {
     <>
       <Status data={data} />
       <Waiting />
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
-        <Figure label="Emails" value={counts.total} note={`${counts.today} today`} href={emailsLink({ mailbox })} />
-        <Figure label="Urgent" value={read ? counts.urgent : null} href={emailsLink({ show: "urgent", mailbox })} />
-        <Figure label="Important" value={read ? counts.important : null} href={emailsLink({ show: "important", mailbox })} />
-        <Figure label="Need a reply" value={read ? counts.needs_reply : null} href={emailsLink({ show: "reply", mailbox })} />
-      </dl>
-      {!mailbox && data.mailboxes.length > 1 && <EachMailbox mailboxes={data.mailboxes} />}
-      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-        {read ? <Attention data={data} mailbox={mailbox} /> : <Latest mailbox={mailbox} several={data.mailboxes.length > 1} />}
+      <section aria-labelledby="week">
+        <h2 id="week" className="mb-2 font-medium text-muted">
+          Last 7 days
+        </h2>
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
+          <Figure label="Emails" icon="mail" value={counts.total} note={`${counts.today} today`} href={emailsLink({ mailbox })} />
+          <Figure label="Urgent" icon="alert" tone="text-urgent" value={read ? counts.urgent : null} href={emailsLink({ show: "urgent", mailbox })} />
+          <Figure label="Important" icon="flag" tone="text-important" value={read ? counts.important : null} href={emailsLink({ show: "important", mailbox })} />
+          <Figure label="Need a reply" icon="reply" tone="text-accent" value={read ? counts.needs_reply : null} href={emailsLink({ show: "reply", mailbox })} />
+        </dl>
+      </section>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
+        <div className="min-w-0 space-y-6">
+          {read ? <Attention data={data} mailbox={mailbox} /> : <Latest mailbox={mailbox} several={data.mailboxes.length > 1} />}
+          {!mailbox && data.mailboxes.length > 1 && <EachMailbox mailboxes={data.mailboxes} />}
+        </div>
         <div className="min-w-0 space-y-6">
           <Today mailbox={mailbox} />
           {data.deadlines.length > 0 && <Deadlines emails={data.deadlines} />}
-          <PerDay days={data.days} />
-          {counts.total > 0 && <Share title="Most mail from" rows={data.senders.map(({ sender, count }) => ({ name: sender.name || sender.address, count, href: emailsLink({ sender: sender.address, mailbox }) }))} />}
-          {data.categories.length > 0 && <Share title="Gmail categories" rows={data.categories.map(({ category, count }) => ({ name: category.charAt(0) + category.slice(1).toLowerCase(), count }))} />}
         </div>
       </div>
+      {counts.total > 0 && (
+        <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <PerDay days={data.days} />
+          <Share title="Most mail from" rows={data.senders.map(({ sender, count }) => ({ name: sender.name || sender.address, count, href: emailsLink({ sender: sender.address, mailbox }) }))} />
+          {data.categories.length > 0 && <Share title="Gmail categories" rows={data.categories.map(({ category, count }) => ({ name: category.charAt(0) + category.slice(1).toLowerCase(), count }))} />}
+        </div>
+      )}
     </>
   );
 }
@@ -122,14 +134,12 @@ function EachMailbox({ mailboxes }: Pick<Data, "mailboxes">) {
           const wording = written.find((one) => one.id === id)?.wording;
           return (
             <li key={id} className="border-t border-line">
-              <a href={overviewLink(id)} className="block space-y-1 px-5 py-3 hover:bg-sunken">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <span className="min-w-0 truncate font-semibold">{address}</span>
-                  <span className={status === "ACTIVE" ? "text-muted" : "font-medium text-urgent"}>
-                    {status === "ACTIVE" ? inFigures(counts) : "Needs a new sign-in"}
-                  </span>
-                </div>
-                {wording && <p className="break-words">{wording}</p>}
+              <a href={overviewLink(id)} className="block space-y-1 px-5 py-3 transition-colors hover:bg-sunken focus-visible:-outline-offset-2">
+                <p className="truncate font-medium" title={address}>
+                  {address}
+                </p>
+                {wording && <p className="line-clamp-3 break-words">{wording}</p>}
+                {status === "ACTIVE" ? <p className="text-sm text-muted">{inFigures(counts)}</p> : <Tag tone="urgent" icon="alert">Needs a new sign-in</Tag>}
               </a>
             </li>
           );
@@ -147,17 +157,16 @@ function inFigures({ total, urgent, needs_reply, analysed }: Data["counts"]): st
 
 function ManageMailboxes() {
   return (
-    <a href="#/integrations" className="text-sm font-medium text-accent hover:underline">
+    <a href="#/integrations" className={`shrink-0 text-sm ${LINK}`}>
       Manage
     </a>
   );
 }
 
 function Status({ data: { mailboxes, counts } }: { data: Data }) {
-  const link = "rounded-lg bg-brand px-4 py-2 font-semibold text-brand-ink ring-1 ring-white/20";
   if (mailboxes.length === 0) {
     return (
-      <Notice title="No mailbox is connected" action={<a className={link} href="#/integrations">Connect a mailbox</a>}>
+      <Notice tone="info" icon="mail" title="No mailbox is connected" action={<a className={buttonClass(true)} href="#/integrations">Connect a mailbox</a>}>
         Jarvis only reads. It cannot send, change or delete mail.
       </Notice>
     );
@@ -165,15 +174,18 @@ function Status({ data: { mailboxes, counts } }: { data: Data }) {
   const stopped = mailboxes.filter(({ status }) => status === "NEEDS_REAUTH");
   if (stopped.length > 0) {
     return (
-      <Notice title={`Sign in again: ${stopped.map(({ address }) => address).join(", ")}`} action={<a className={link} href="#/integrations">Open Integrations</a>}>
+      <Notice title={`Sign in again: ${stopped.map(({ address }) => address).join(", ")}`} action={<a className={buttonClass(true)} href="#/integrations">Open Integrations</a>}>
         New mail is not fetched there until you do. Mail that is already here stays.
       </Notice>
     );
   }
   if (counts.waiting > 0) {
     return (
-      <Notice title={`The AI is reading ${plural(counts.waiting, "email")}`}>
+      <Notice tone="info" title={`The AI is reading your mail, ${plural(counts.waiting, "email")} to go`}>
         On your own computer this can take half a minute or more for each one. The figures grow as it goes.
+        <span className="mt-3 block max-w-md">
+          <Meter part={counts.analysed} whole={counts.analysed + counts.waiting} label={`${counts.analysed} of ${counts.analysed + counts.waiting} read`} />
+        </span>
       </Notice>
     );
   }
@@ -199,6 +211,7 @@ function Waiting() {
       {due.map((task) => (
         <Notice
           key={task.id}
+          icon="clock"
           title={`Reminder: ${task.title}`}
           action={
             <div className="flex gap-3">
@@ -225,19 +238,25 @@ function Today({ mailbox }: { mailbox: string }) {
   return (
     <>
       {wording && (
-        <Panel title="Daily briefing" link={<a href="#/briefing" className="text-sm font-medium text-accent hover:underline">Open</a>}>
+        <Panel title="Daily briefing" link={<a href="#/briefing" className={`shrink-0 text-sm ${LINK}`}>Open</a>}>
           <div className="px-5 pb-4">
-            <p className="line-clamp-5 break-words">{wording}</p>
+            <p className="line-clamp-6 leading-relaxed break-words">{wording}</p>
           </div>
         </Panel>
       )}
       {items.length > 0 && (
-        <Panel title={plural(items.length, "open task")} link={<a href="#/tasks" className="text-sm font-medium text-accent hover:underline">All tasks</a>}>
+        <Panel title={plural(items.length, "open task")} link={<a href="#/tasks" className={`shrink-0 text-sm ${LINK}`}>All tasks</a>}>
           <ul className="space-y-2 px-5 pb-4">
             {items.slice(0, 5).map(({ id, title, due_at }) => (
-              <li key={id} className="flex items-baseline justify-between gap-4">
-                <span className="truncate">{title}</span>
-                {due_at && <span className="shrink-0 text-muted">{deadline(due_at)}</span>}
+              <li key={id}>
+                <p className="truncate" title={title}>
+                  {title}
+                </p>
+                {due_at && (
+                  <p className={`text-sm ${new Date(due_at) < new Date() ? "font-medium text-urgent" : "text-muted"}`}>
+                    {new Date(due_at) < new Date() ? "Was due" : "Due"} {deadline(due_at)}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -247,16 +266,17 @@ function Today({ mailbox }: { mailbox: string }) {
   );
 }
 
-function Figure({ label, value, note, href }: { label: string; value: number | null; note?: string; href: string }) {
+function Figure({ label, icon, tone = "text-muted", value, note, href }: { label: string; icon: IconName; tone?: string; value: number | null; note?: string; href: string }) {
   return (
-    <div className="relative bg-surface px-5 py-4 focus-within:bg-sunken hover:bg-sunken">
-      <dt className="text-muted">
+    <div className="relative bg-surface px-5 py-4 transition-colors focus-within:bg-sunken hover:bg-sunken">
+      <dt className="flex items-center gap-2 text-muted">
+        <Icon name={icon} className={`size-4.5 ${value === 0 ? "text-muted" : tone}`} />
         {/* The link covers the whole tile */}
         <a href={href} className="after:absolute after:inset-0">
           {label}
         </a>
       </dt>
-      <dd className="mt-1 text-3xl font-semibold">
+      <dd className="mt-1 text-3xl font-semibold tabular-nums">
         {value === null ? <span aria-label="Not known yet">–</span> : value.toLocaleString("en")}
         {note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
       </dd>
@@ -266,7 +286,7 @@ function Figure({ label, value, note, href }: { label: string; value: number | n
 
 function AllMail({ mailbox }: { mailbox: string }) {
   return (
-    <a href={emailsLink({ mailbox })} className="text-sm font-medium text-accent hover:underline">
+    <a href={emailsLink({ mailbox })} className={`shrink-0 text-sm ${LINK}`}>
       All email
     </a>
   );
@@ -289,11 +309,11 @@ function Deadlines({ emails }: { emails: Email[] }) {
     <Panel title="Coming deadlines">
       <ul className="space-y-2 px-5 pb-4">
         {emails.map(({ id, subject, analysis }) => (
-          <li key={id} className="flex items-baseline justify-between gap-4">
-            <a href={`#/emails/${id}`} className="truncate hover:underline">
+          <li key={id}>
+            <a href={`#/emails/${id}`} className="block truncate underline-offset-4 hover:underline" title={subject}>
               {subject || "(no subject)"}
             </a>
-            <span className="shrink-0 text-muted">{analysis?.deadline && deadline(analysis.deadline)}</span>
+            <p className="text-sm text-muted">{analysis?.deadline && `Due ${deadline(analysis.deadline)}`}</p>
           </li>
         ))}
       </ul>
@@ -321,35 +341,42 @@ function PerDay({ days }: { days: Data["days"] }) {
   const most = Math.max(1, ...days.map(({ count }) => count));
   return (
     <Panel title="Emails per day">
-      <ol className="flex h-40 items-end px-5 pb-4">
-        {days.map(({ day, count }) => (
-          <li key={day} className="group flex h-full flex-1 flex-col items-center justify-end" title={`${weekday(day, "long")}: ${plural(count, "email")}`}>
-            <span className="text-sm">{count}</span>
-            <svg className="w-full max-w-6 flex-1 overflow-hidden text-bar group-hover:text-accent" viewBox="0 0 24 100" preserveAspectRatio="none" aria-hidden="true">
-              <rect width="24" height={(count / most) * 100} y={100 - (count / most) * 100} fill="currentColor" />
-            </svg>
-            <span className="w-full border-t border-line pt-1 text-center text-sm text-muted">{weekday(day, "short")}</span>
-          </li>
-        ))}
+      <ol className="flex h-44 items-end gap-2 px-5 pt-2 pb-4">
+        {days.map(({ day, count }, index) => {
+          const today = index === days.length - 1;
+          return (
+            <li key={day} className="group flex h-full flex-1 flex-col items-center justify-end" title={`${weekday(day, "long")}: ${plural(count, "email")}`}>
+              <span className={`text-sm tabular-nums ${today ? "font-semibold" : "text-muted"}`}>{count}</span>
+              <svg className={`mt-1 w-full max-w-8 flex-1 overflow-hidden ${today ? "text-accent" : "text-bar"}`} viewBox="0 0 24 100" preserveAspectRatio="none" aria-hidden="true">
+                <rect width="24" height={(count / most) * 100} y={100 - (count / most) * 100} fill="currentColor" />
+              </svg>
+              <span className={`pt-1.5 text-center text-sm ${today ? "font-semibold" : "text-muted"}`}>{today ? "Today" : weekday(day, "short")}</span>
+            </li>
+          );
+        })}
       </ol>
     </Panel>
   );
 }
 
 function Share({ title, rows }: { title: string; rows: { name: string; count: number; href?: string }[] }) {
+  const most = Math.max(...rows.map(({ count }) => count));
   return (
     <Panel title={title}>
-      <ul className="space-y-2 px-5 pb-4">
+      <ul className="space-y-3 px-5 pt-1 pb-5">
         {rows.map(({ name, count, href }) => (
-          <li key={href ?? name} className="flex items-baseline justify-between gap-4">
-            {href ? (
-              <a href={href} className="truncate hover:underline">
-                {name}
-              </a>
-            ) : (
-              <span>{name}</span>
-            )}
-            <span className="text-muted tabular-nums">{count}</span>
+          <li key={href ?? name}>
+            <div className="mb-1 flex items-baseline justify-between gap-4">
+              {href ? (
+                <a href={href} className="truncate underline-offset-4 hover:underline">
+                  {name}
+                </a>
+              ) : (
+                <span>{name}</span>
+              )}
+              <span className="text-muted tabular-nums">{count}</span>
+            </div>
+            <Meter part={count} whole={most} />
           </li>
         ))}
       </ul>

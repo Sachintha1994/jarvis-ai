@@ -3,7 +3,8 @@ import { useEffect } from "react";
 
 import { api, type EmailDetail } from "../api";
 import { deadline, fullDate } from "../format";
-import { Button, Panel, PriorityLabel, Problem, Skeleton } from "../ui";
+import { Icon } from "../icons";
+import { Avatar, Button, Panel, PriorityLabel, Problem, Skeleton, Tag } from "../ui";
 
 export function EmailView({ id }: { id: string }) {
   const email = useQuery({ queryKey: ["email", id], queryFn: () => api.email(id) });
@@ -14,8 +15,8 @@ export function EmailView({ id }: { id: string }) {
     window.scrollTo(0, 0);
   }, []);
   return (
-    <div className="max-w-3xl space-y-6">
-      <Button onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.hash = "#/emails"))}>
+    <div className="space-y-6">
+      <Button icon="back" onClick={() => (window.history.length > 1 ? window.history.back() : (window.location.hash = "#/emails"))}>
         Back
       </Button>
       {email.error && <Problem error={email.error} retry={() => void email.refetch()} />}
@@ -23,23 +24,32 @@ export function EmailView({ id }: { id: string }) {
       {data && (
         <>
           <div>
-            <h1 className="text-2xl font-semibold text-balance break-words">{data.subject || "(no subject)"}</h1>
-            <p className="mt-2 break-words">
-              <span className="font-medium">{data.sender.name || data.sender.address}</span>{" "}
-              {data.sender.name && <span className="text-muted">{data.sender.address}</span>}
-            </p>
-            <time dateTime={data.received_at} className="text-muted">
-              {fullDate(data.received_at)}
-            </time>
-            <p className="text-muted wrap-anywhere">In {data.mailbox}</p>
+            <h1 className="max-w-4xl text-2xl font-semibold text-balance break-words sm:text-3xl">{data.subject || "(no subject)"}</h1>
+            <div className="mt-4 flex items-start gap-3.5">
+              <Avatar name={data.sender.name || data.sender.address} />
+              <div className="min-w-0">
+                <p className="wrap-anywhere">
+                  <span className="font-semibold">{data.sender.name || data.sender.address}</span>{" "}
+                  {data.sender.name && <span className="text-muted">{data.sender.address}</span>}
+                </p>
+                <p className="text-muted wrap-anywhere">
+                  <time dateTime={data.received_at}>{fullDate(data.received_at)}</time>, in {data.mailbox}
+                </p>
+              </div>
+            </div>
           </div>
-          <Analysis email={data} />
-          <Panel title="Original message">
-            {/* Always plain text: mail from strangers is never shown as HTML */}
-            <p className="px-5 pb-5 leading-relaxed break-words whitespace-pre-wrap">
-              {data.body_text?.trim() || "This message has no text."}
-            </p>
-          </Panel>
+          {/* The summary comes first on a phone, and beside the message where there is room */}
+          <div className="grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
+            <div className="min-w-0 lg:sticky lg:top-8 lg:order-last">
+              <Analysis email={data} />
+            </div>
+            <Panel title="Original message">
+              {/* Always plain text: mail from strangers is never shown as HTML */}
+              <p className="max-w-[75ch] px-5 pt-1 pb-6 leading-relaxed break-words whitespace-pre-wrap">
+                {data.body_text?.trim() || "This message has no text."}
+              </p>
+            </Panel>
+          </div>
         </>
       )}
     </div>
@@ -49,7 +59,7 @@ export function EmailView({ id }: { id: string }) {
 function Analysis({ email: { analysis, processing_status } }: { email: EmailDetail }) {
   if (!analysis) {
     return (
-      <p className="rounded-xl border border-line bg-notice px-5 py-4">
+      <p className="rounded-xl bg-accent-soft px-5 py-4">
         {processing_status === "PENDING"
           ? "The AI has not read this email yet. The summary appears here when it has."
           : processing_status === "FAILED"
@@ -61,25 +71,35 @@ function Analysis({ email: { analysis, processing_status } }: { email: EmailDeta
   return (
     <Panel title="Summary by the AI" link={<PriorityLabel priority={analysis.priority} />}>
       <div className="space-y-4 px-5 pb-5">
-        <p className="text-lg leading-relaxed">{analysis.summary}</p>
+        <p className="leading-relaxed break-words">{analysis.summary}</p>
+        {(analysis.requires_reply || analysis.deadline) && (
+          <p className="flex flex-wrap gap-2">
+            {analysis.requires_reply &&
+              (analysis.replied ? (
+                <Tag icon="check">You have answered</Tag>
+              ) : (
+                <Tag tone="good" icon="reply">
+                  Needs a reply
+                </Tag>
+              ))}
+            {analysis.deadline && <Tag icon="clock">Due {deadline(analysis.deadline)}</Tag>}
+          </p>
+        )}
+        {analysis.deadline_text && <p className="text-sm text-muted">The date comes from the words “{analysis.deadline_text}”.</p>}
         {analysis.action_items.length > 0 && (
           <div>
             <h3 className="font-semibold">What you need to do</h3>
-            <ul className="mt-1 list-disc space-y-1 pl-5">
+            <ul className="mt-2 space-y-2">
               {analysis.action_items.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item} className="flex gap-2.5">
+                  <Icon name="next" className="mt-0.5 size-4.5 text-accent" />
+                  <span className="min-w-0 break-words">{item}</span>
+                </li>
               ))}
             </ul>
           </div>
         )}
-        {analysis.deadline && (
-          <p>
-            <span className="font-semibold">Due {deadline(analysis.deadline)}</span>
-            {analysis.deadline_text && <span className="text-muted">, from the words “{analysis.deadline_text}”</span>}
-          </p>
-        )}
-        {analysis.requires_reply && <p>{analysis.replied ? "You have answered this." : "This needs a reply from you."}</p>}
-        <p className="text-sm text-muted">The AI can be wrong. Check the original before you act on it.</p>
+        <p className="border-t border-line pt-3 text-sm text-muted">The AI can be wrong. Check the original before you act on it.</p>
       </div>
     </Panel>
   );

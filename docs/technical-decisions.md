@@ -36,6 +36,13 @@ What was decided, why, and where the project differs from [the plan](../JARVIS_A
 - **Outgoing mail is stored without its text**, only to know what was answered and who matters.
 - **LangGraph's tables are in their own schema**, made by its own setup command. State holds IDs, not text, and is deleted when a run ends.
 
+## Screens
+
+- **What needs the owner comes first.** The overview opens with urgent mail and replies. Statistics are at the bottom.
+- **Colour has a meaning.** Red is urgent, amber is important or a warning, green is an action or progress. An icon and a word always go with it.
+- **No web font and no icon package.** The page may load nothing from elsewhere, and the system fonts also cover Sinhala. The icons are in `icons.tsx`.
+- **On a phone the daily screens are in a bar at the bottom**, within reach of the thumb. The others are behind "More".
+
 ## Server
 
 - **Backups are encrypted with a passphrase** before they touch the disk, and each is read to the end after it is written. A restore keeps the database of before under another name.
