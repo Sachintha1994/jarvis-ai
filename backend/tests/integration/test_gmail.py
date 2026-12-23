@@ -329,6 +329,28 @@ async def test_syncs_do_not_pile_up(app: App) -> None:
         assert len(await app.all(Job)) == 2
 
 
+@pytest.mark.parametrize("queued_before_the_update", [False, True])
+async def test_new_mail_is_fetched_before_the_model_reads_on(
+    app: App, queued_before_the_update: bool
+) -> None:
+    await app.connect()
+    app.google.deliver(*[gmail_message(f"m{number}") for number in range(3)])
+    async with app.worker(ScriptedLLM(*[NORMAL] * 10)) as worker:
+        await app.browser.post("/api/v1/gmail/sync")
+        await worker.run_one()
+        [first_sync, *_] = await app.all(Job)
+        assert first_sync.status == "DONE"
+        app.google.deliver(gmail_message("m9"))
+        await app.browser.post("/api/v1/gmail/sync")
+        if queued_before_the_update:
+            await app.sql("UPDATE jobs SET priority = 0 WHERE status = 'QUEUED'")
+            await app.browser.post("/api/v1/gmail/sync")
+        await worker.run_one()
+    jobs = await app.all(Job)
+    assert [job.status for job in jobs if job.kind == SYNC_JOB] == ["DONE", "DONE"]
+    assert not [job for job in jobs if job.kind == ANALYSIS_JOB and job.status == "DONE"]
+
+
 async def test_senders_become_contacts_once(app: App) -> None:
     await app.connect()
     app.google.deliver(

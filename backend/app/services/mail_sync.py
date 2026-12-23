@@ -25,6 +25,9 @@ SYNC_JOB = "gmail_sync"
 ANALYSIS_JOB = "email_analysis"
 # With growing waits this keeps trying for several hours
 ANALYSIS_ATTEMPTS = 12
+# Fetching takes seconds and the model a minute for each email, so new mail is fetched before
+# the model goes on reading. Questions and briefings, which someone waits for, still go first.
+SYNC_PRIORITY = 1
 FULL_SYNC_MAX_DAYS = 30
 IGNORED_LABELS = {"DRAFT", "CHAT", "SPAM", "TRASH"}
 
@@ -79,10 +82,14 @@ class MailSync:
             job_id = await jobs.find_active(SYNC_JOB, payload)
             if job_id is None:
                 job_id = await enqueue(
-                    session, user_id=account.user_id, kind=SYNC_JOB, payload=payload
+                    session,
+                    user_id=account.user_id,
+                    kind=SYNC_JOB,
+                    payload=payload,
+                    priority=SYNC_PRIORITY,
                 )
             else:
-                await jobs.run_now(job_id)
+                await jobs.run_now(job_id, SYNC_PRIORITY)
             account.next_sync_at = datetime.now(UTC) + timedelta(
                 minutes=self._settings.gmail_sync_minutes
             )
