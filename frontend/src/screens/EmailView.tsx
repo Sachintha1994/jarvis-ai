@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { api, type EmailDetail } from "../api";
+import { api, type EmailDetail, type Priority } from "../api";
 import { deadline, fullDate } from "../format";
 import { Icon } from "../icons";
-import { Avatar, Button, Panel, PriorityLabel, Problem, Skeleton, Tag } from "../ui";
+import { Avatar, Button, Panel, PRIORITIES, Problem, Skeleton, Tag, TextButton } from "../ui";
 
 export function EmailView({ id }: { id: string }) {
   const email = useQuery({ queryKey: ["email", id], queryFn: () => api.email(id) });
@@ -40,7 +40,8 @@ export function EmailView({ id }: { id: string }) {
           </div>
           {/* The summary comes first on a phone, and beside the message where there is room */}
           <div className="grid items-start gap-6 lg:grid-cols-[1.7fr_1fr]">
-            <div className="min-w-0 lg:sticky lg:top-8 lg:order-last">
+            <div className="min-w-0 space-y-6 lg:sticky lg:top-8 lg:order-last">
+              <PriorityChoice email={data} />
               <Analysis email={data} />
             </div>
             <Panel title="Original message">
@@ -53,6 +54,66 @@ export function EmailView({ id }: { id: string }) {
         </>
       )}
     </div>
+  );
+}
+
+/** The owner's own judgement after reading. It wins over the AI's, and only Jarvis knows it. */
+function PriorityChoice({ email }: { email: EmailDetail }) {
+  const queries = useQueryClient();
+  const save = useMutation({
+    mutationFn: (priority: Priority | null) => api.setPriority(email.id, priority),
+    onSuccess: async (changed) => {
+      queries.setQueryData(["email", email.id], changed);
+      await queries.invalidateQueries({ queryKey: ["emails"] });
+      await queries.invalidateQueries({ queryKey: ["overview"] });
+    },
+  });
+  const judged = email.analysis?.priority;
+  // Shown at once, before the answer comes
+  const shown = save.isPending ? (save.variables ?? judged) : email.priority;
+  return (
+    <Panel title="Priority">
+      <div className="space-y-3 px-5 pt-1 pb-5">
+        <div role="group" aria-label="Priority" className="flex flex-wrap gap-2">
+          {(Object.keys(PRIORITIES) as Priority[]).map((priority) => {
+            const { label, icon } = PRIORITIES[priority];
+            const active = shown === priority;
+            return (
+              <button
+                key={priority}
+                type="button"
+                aria-pressed={active}
+                disabled={save.isPending}
+                onClick={() => save.mutate(priority)}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-medium transition-colors md:min-h-9 ${active ? "border-accent bg-action text-action-ink" : "border-line bg-surface hover:border-edge hover:bg-sunken"}`}
+              >
+                {icon && <Icon name={icon} className="size-4" />}
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 text-sm text-muted">
+          <p>
+            {email.priority_set_by_owner
+              ? `You chose this.${judged ? ` The AI said ${PRIORITIES[judged].label}.` : ""}`
+              : judged
+                ? "Chosen by the AI. Pick another if it is wrong."
+                : "The AI has not chosen one. You can pick it yourself."}
+          </p>
+          {email.priority_set_by_owner && (
+            <TextButton disabled={save.isPending} onClick={() => save.mutate(null)}>
+              Undo my choice
+            </TextButton>
+          )}
+        </div>
+        {save.error && (
+          <p role="alert" className="text-urgent">
+            {save.error.message}
+          </p>
+        )}
+      </div>
+    </Panel>
   );
 }
 
@@ -69,7 +130,7 @@ function Analysis({ email: { analysis, processing_status } }: { email: EmailDeta
     );
   }
   return (
-    <Panel title="Summary by the AI" link={<PriorityLabel priority={analysis.priority} />}>
+    <Panel title="Summary by the AI">
       <div className="space-y-4 px-5 pb-5">
         <p className="leading-relaxed break-words">{analysis.summary}</p>
         {(analysis.requires_reply || analysis.deadline) && (

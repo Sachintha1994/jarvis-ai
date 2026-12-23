@@ -90,8 +90,8 @@ def _mail(row: EmailRow, now: datetime, length: int, name_mailbox: bool) -> str:
     text = _short(summary.summary if summary else email.snippet, 200)
     if length > 200 and email.body_text:
         text += f" Text: {_short(email.body_text, length - 200)}"
-    judged = f"{summary.priority.lower()}, " if summary else ""
-    waiting = "needs a reply, " if summary and summary.requires_reply and not row.replied else ""
+    judged = f"{row.priority.lower()}, " if row.priority else ""
+    waiting = "needs a reply, " if row.requires_reply and not row.replied else ""
     where = f"in {row.mailbox}, " if name_mailbox else ""
     return (
         f"[{label('mail', email.id)}] {_when(email.received_at, now)}, {where}{judged}{waiting}"

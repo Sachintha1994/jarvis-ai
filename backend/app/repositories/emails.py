@@ -39,6 +39,10 @@ from app.models import (
 
 # Canned summaries are never shown as if they were about the mail
 REAL_SUMMARY = and_(EmailSummary.email_id == Email.id, EmailSummary.model != SAMPLE_MODEL)
+# The owner's choice wins over the model's
+final_priority = func.coalesce(Email.owner_priority, EmailSummary.priority)
+# Spam asks for nothing, also when only the owner calls it spam
+ASKS_FOR_REPLY = and_(EmailSummary.requires_reply, final_priority != Priority.SPAM)
 GMAIL_CATEGORIES = ("PROMOTIONS", "SOCIAL", "UPDATES", "FORUMS")
 
 
@@ -50,6 +54,20 @@ class EmailRow:
     replied: bool
     # The address of the mailbox it is in
     mailbox: str
+
+    @property
+    def priority(self) -> Priority | None:
+        """The owner's choice, or else the model's."""
+        chosen = self.email.owner_priority or (self.summary.priority if self.summary else None)
+        return Priority(chosen) if chosen else None
+
+    @property
+    def requires_reply(self) -> bool:
+        return (
+            self.summary is not None
+            and self.summary.requires_reply
+            and self.priority != Priority.SPAM
+        )
 
 
 @dataclass(frozen=True)
@@ -167,9 +185,9 @@ class EmailRepository:
         if chosen.only_analysed:
             query = query.where(EmailSummary.id.is_not(None))
         if chosen.priority is not None:
-            query = query.where(EmailSummary.priority == chosen.priority)
+            query = query.where(final_priority == chosen.priority)
         if chosen.requires_reply is not None:
-            waiting = EmailSummary.requires_reply & ~self._replied()
+            waiting = and_(ASKS_FOR_REPLY, ~self._replied())
             query = query.where(waiting if chosen.requires_reply else ~waiting)
         if chosen.sender is not None:
             query = query.where(
@@ -243,9 +261,9 @@ class EmailRepository:
             since,
             func.count(),
             count(Email.received_at >= today),
-            count(EmailSummary.priority == Priority.URGENT),
-            count(EmailSummary.priority == Priority.IMPORTANT),
-            count(EmailSummary.requires_reply, ~self._replied()),
+            count(final_priority == Priority.URGENT),
+            count(final_priority == Priority.IMPORTANT),
+            count(ASKS_FOR_REPLY, ~self._replied()),
             count(analysed),
             count(Email.processing_status == ProcessingStatus.PENDING),
             count(Email.processing_status == ProcessingStatus.FAILED),
@@ -288,17 +306,12 @@ class EmailRepository:
         self, user_id: uuid.UUID, mailbox: uuid.UUID | None, since: datetime, limit: int
     ) -> list[EmailRow]:
         """Urgent mail first, then important mail and questions, without what was answered."""
-        urgent = EmailSummary.priority == Priority.URGENT
+        urgent = final_priority == Priority.URGENT
         query = (
             self._rows(user_id, mailbox)
             .where(
                 Email.received_at >= since,
-                EmailSummary.priority != Priority.SPAM,
-                or_(
-                    urgent,
-                    EmailSummary.priority == Priority.IMPORTANT,
-                    EmailSummary.requires_reply,
-                ),
+                or_(urgent, final_priority == Priority.IMPORTANT, ASKS_FOR_REPLY),
                 ~self._replied(),
             )
             .order_by(urgent.desc(), Email.received_at.desc(), Email.id.desc())
@@ -311,7 +324,7 @@ class EmailRepository:
     ) -> list[EmailRow]:
         query = (
             self._rows(user_id, mailbox)
-            .where(EmailSummary.deadline >= func.now())
+            .where(EmailSummary.deadline >= func.now(), final_priority != Priority.SPAM)
             .order_by(EmailSummary.deadline, Email.id)
             .limit(limit)
         )

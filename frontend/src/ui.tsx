@@ -273,7 +273,7 @@ export function Tag({ children, tone = "plain", icon }: { children: ReactNode; t
   );
 }
 
-const PRIORITIES: Record<Priority, { label: string; tone: Tone; icon?: IconName }> = {
+export const PRIORITIES: Record<Priority, { label: string; tone: Tone; icon?: IconName }> = {
   URGENT: { label: "Urgent", tone: "urgent", icon: "alert" },
   IMPORTANT: { label: "Important", tone: "important", icon: "flag" },
   NORMAL: { label: "Normal", tone: "plain" },
@@ -293,12 +293,12 @@ export function PriorityLabel({ priority }: { priority: Priority }) {
 function Findings({ email, mailbox }: { email: Email; mailbox: boolean }) {
   const { analysis } = email;
   const reason = analysis ? undefined : { PENDING: "Waiting for the AI", FAILED: "The AI could not read this" }[email.processing_status as string];
-  const special = analysis && analysis.priority !== "NORMAL";
+  const special = email.priority !== null && email.priority !== "NORMAL";
   if (!reason && !special && !analysis?.requires_reply && !analysis?.deadline && !mailbox) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-1.5 text-sm text-muted">
       {reason && <span>{reason}</span>}
-      {special && <PriorityLabel priority={analysis.priority} />}
+      {special && <PriorityLabel priority={email.priority!} />}
       {analysis?.requires_reply &&
         (analysis.replied ? (
           <Tag icon="check">Answered</Tag>

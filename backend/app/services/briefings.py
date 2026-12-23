@@ -233,7 +233,7 @@ def _mail(row: EmailRow) -> dict[str, Any]:
         "subject": row.email.subject,
         "sender": row.sender.display_name or row.sender.address,
         "summary": row.summary.summary if row.summary else row.email.snippet,
-        "priority": row.summary.priority if row.summary else None,
+        "priority": row.priority,
     }
 
 

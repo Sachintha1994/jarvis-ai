@@ -50,6 +50,7 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
 | `GET /outlook/callback` **added** | code, state | The same for Microsoft |
 | `GET /gmail/emails` | mailbox, priority, requires_reply, sender, q, from, to, cursor, limit | list of Email from every mailbox, incoming mail only. `requires_reply=true` leaves out mail the owner has answered. |
 | `GET /gmail/emails/{email_id}` **added** | none | Email with body_text |
+| `PATCH /gmail/emails/{email_id}` **added** | priority, or null to go back to the model's | 200 Email with body_text. Changes it in Jarvis only, never in the mailbox. An owner's choice is never changed by Jarvis. |
 | `GET /gmail/summaries` | priority, date (in the owner's timezone), cursor, limit | list of Email that has been analysed |
 | `POST /gmail/sync` | none | 202 `{ "job_ids": ["..."] }`, one for each connected mailbox. Returns the running job if one exists. Also retries mail that is waiting for analysis. 409 if no mailbox can be read. |
 
@@ -61,6 +62,8 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
   "snippet": "The deployment moved to...",
   "received_at": "2026-12-22T00:40:00Z",
   "processing_status": "ANALYSED",
+  "priority": "URGENT",
+  "priority_set_by_owner": true,
   "analysis": {
     "priority": "IMPORTANT",
     "summary": "Project deployment discussion.",
@@ -73,7 +76,7 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
 }
 ```
 
-`processing_status` is `PENDING`, `ANALYSED` or `FAILED`. `analysis` is null until it is `ANALYSED`. The text in it was written by a language model, so show it as plain text.
+`processing_status` is `PENDING`, `ANALYSED` or `FAILED`. `priority` is the one that counts: the owner's choice, or else the model's, or null when there is neither. Filters, figures and briefings use it. `analysis.priority` is what the model said. When the owner calls a mail `SPAM`, `requires_reply` is false. `analysis` is null until it is `ANALYSED`. The text in it was written by a language model, so show it as plain text.
 
 ## Tasks
 

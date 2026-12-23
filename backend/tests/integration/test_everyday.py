@@ -80,6 +80,7 @@ async def test_bad_tasks_are_refused(client: httpx.AsyncClient, body: dict[str, 
     ("method", "path"),
     [
         ("GET", "tasks"), ("POST", "tasks"), ("GET", "contacts"), ("GET", "integrations"),
+        ("PATCH", f"gmail/emails/{uuid.uuid4()}"),
         ("POST", "mailboxes"), ("DELETE", f"mailboxes/{uuid.uuid4()}"),
         ("GET", "preferences"), ("PATCH", "preferences"),
         ("POST", "assistant/chat"), ("GET", "assistant/chats"), ("GET", "memory"),

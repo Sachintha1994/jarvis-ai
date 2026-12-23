@@ -156,9 +156,11 @@ class EmailAnalysisStore:
             priority = settle_priority(
                 analysis, deadline, email.received_at, promotion=email.promotion
             )
-            if not unasked and model != SAMPLE_MODEL:
+            # The owner may have judged the mail before the model came to it
+            chosen = Priority(row.email.owner_priority or priority)
+            if not unasked and model != SAMPLE_MODEL and chosen != Priority.SPAM:
                 await add_tasks_from_mail(
-                    session, user_id, email_id, analysis.action_items, priority, deadline
+                    session, user_id, email_id, analysis.action_items, chosen, deadline
                 )
             await EmailRepository(session).save_summary(
                 email_id,

@@ -18,7 +18,7 @@ from app.api.dependencies import (
 from app.core.errors import AppError
 from app.models import Priority, Provider
 from app.repositories.emails import EmailFilter
-from app.schemas.email import EmailDetail, EmailPage, EmailResponse, SyncResponse
+from app.schemas.email import EmailDetail, EmailPage, EmailResponse, EmailUpdate, SyncResponse
 from app.services.auth import CurrentSession
 from app.services.emails import EmailService
 from app.services.mailboxes import Mailboxes
@@ -128,6 +128,15 @@ async def get_email(
     email_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
 ) -> EmailDetail:
     return EmailDetail.from_row(await EmailService(session).get(email_id, user_id))
+
+
+@router.patch("/emails/{email_id}", summary="Set the priority of an email in Jarvis")
+async def update_email(
+    email_id: uuid.UUID, body: EmailUpdate, session: SessionDep, user_id: CurrentUserId
+) -> EmailDetail:
+    return EmailDetail.from_row(
+        await EmailService(session).set_priority(email_id, user_id, body.priority)
+    )
 
 
 @router.get("/summaries", summary="Analysed mail, newest first")

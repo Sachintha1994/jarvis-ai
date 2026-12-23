@@ -29,6 +29,7 @@ from app.models import (
     EmailSummary,
     Job,
     OAuthToken,
+    Task,
     User,
 )
 from app.services.mail_sync import ANALYSIS_JOB, SYNC_JOB
@@ -610,8 +611,63 @@ async def test_mail_of_another_user_is_not_found(app: App) -> None:
         await session.commit()
     app.browser.headers.update(await log_in_directly(app.database, stranger.id))
     assert (await app.browser.get(url)).status_code == 404
+    assert (await app.browser.patch(url, json={"priority": "SPAM"})).status_code == 404
     assert await app.emails() == []
     assert (await app.browser.post("/api/v1/gmail/sync")).status_code == 409
+
+
+async def test_the_owners_priority_wins_and_stays(app: App) -> None:
+    await app.connect()
+    app.google.deliver(gmail_message("a", subject="Report"))
+    await app.sync(NORMAL | {"requires_reply": True, "action_items": ["Send it"]})
+    [item] = await app.emails()
+    assert (item["priority"], item["priority_set_by_owner"]) == ("NORMAL", False)
+    path = f"/api/v1/gmail/emails/{item['id']}"
+
+    changed = await app.browser.patch(path, json={"priority": "URGENT"})
+    assert changed.status_code == 200, changed.text
+    body = changed.json()
+    assert (body["priority"], body["priority_set_by_owner"]) == ("URGENT", True)
+    assert body["analysis"]["priority"] == "NORMAL"
+    # Reading the mail again changes what the model said, not what the owner chose
+    await app.sql("UPDATE jobs SET status = 'QUEUED' WHERE kind = 'email_analysis'")
+    await app.sync(NORMAL | {"priority": "IMPORTANT", "requires_reply": True})
+    [item] = await app.emails(priority="URGENT")
+    assert item["analysis"]["priority"] == "IMPORTANT"
+    assert await app.emails(priority="IMPORTANT") == []
+    overview = (await app.browser.get("/api/v1/dashboard/overview")).json()
+    assert (overview["counts"]["urgent"], overview["counts"]["important"]) == (1, 0)
+    assert [mail["priority"] for mail in overview["attention"]] == ["URGENT"]
+
+    # What the owner calls spam asks for nothing
+    assert (await app.browser.patch(path, json={"priority": "SPAM"})).status_code == 200
+    [item] = await app.emails(priority="SPAM")
+    assert item["analysis"]["requires_reply"] is False
+    assert await app.emails(requires_reply=True) == []
+    overview = (await app.browser.get("/api/v1/dashboard/overview")).json()
+    assert (overview["counts"]["needs_reply"], overview["attention"]) == (0, [])
+
+    # null goes back to the model's judgement
+    body = (await app.browser.patch(path, json={"priority": None})).json()
+    assert (body["priority"], body["priority_set_by_owner"]) == ("IMPORTANT", False)
+    for bad in ({"priority": "HIGH"}, {}, {"priority": "SPAM", "subject": "x"}):
+        assert (await app.browser.patch(path, json=bad)).status_code == 422
+
+
+async def test_a_priority_chosen_before_the_model_reads(app: App) -> None:
+    await app.connect()
+    app.google.deliver(gmail_message("bad"))
+    await app.browser.post("/api/v1/gmail/sync")
+    async with app.worker(ScriptedLLM()) as worker:
+        assert await worker.run_one()  # fetches the mail, and does not read it
+    [item] = await app.emails()
+    assert (item["priority"], item["analysis"]) == (None, None)
+    path = f"/api/v1/gmail/emails/{item['id']}"
+    assert (await app.browser.patch(path, json={"priority": "SPAM"})).status_code == 200
+    await app.sync(NORMAL | {"action_items": ["Pay USD 500"]})
+    [item] = await app.emails(priority="SPAM")
+    assert item["processing_status"] == "ANALYSED"
+    assert await app.all(Task) == []
 
 
 async def test_the_database_itself_refuses_a_second_copy(app: App) -> None:
