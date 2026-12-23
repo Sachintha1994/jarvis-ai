@@ -87,6 +87,13 @@ async def _finish(
         connected = await mailboxes.finish_connect(current, provider, state, code)
     except AppError as exc:
         return _page(exc.status, f"{name} is not connected", exc.detail)
+    if connected.repeated:
+        return _page(
+            200,
+            "This sign-in is already done",
+            f"It worked the first time, for {connected.address}. Integrations and Settings show "
+            "what is on now.",
+        )
     if connected.sending:
         return _page(
             200,

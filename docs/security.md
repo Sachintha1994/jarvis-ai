@@ -13,7 +13,7 @@ Everything below is built unless it says otherwise. The asset that matters most 
 | S5 | **Data in logs, checkpoints and traces.** | Graph state holds IDs, not bodies. Logs drop known sensitive fields. LangSmith tracing stays off. Finished checkpoints are removed. |
 | S6 | **Memory poisoning.** A stranger's message becomes a trusted "fact" later. | Nothing from a message is remembered by itself. A note is saved only when the owner writes it or approves its exact text. |
 | S8 | **Duplicate mail.** | Unique message IDs. |
-| S9 | **OAuth login attacks.** | Single-use `state` tied to the session, PKCE, exact redirect address. |
+| S9 | **OAuth login attacks.** | Single-use `state` tied to the session and valid for 30 minutes, PKCE, exact redirect address. Loading the return page again only repeats the first answer. |
 | S10 | **Malicious HTML email.** | Bodies are converted to plain text. HTML is never rendered in the dashboard, and remote images are never loaded. A content security policy blocks scripts, images and connections from any other site. |
 | S11 | **Approval mismatch.** The action differs from what was approved. | The payload is stored and hashed when proposed. The stored payload is what runs. Approvals are single-use and expire after 24 hours. |
 | S12 | **Server or backup loss.** | Database and API ports not published. Backups encrypted with a passphrase, checked after writing, copied away if set up. Restore tested. Keys and passphrase kept apart by the owner. |

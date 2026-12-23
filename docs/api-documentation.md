@@ -46,7 +46,7 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
 |---|---|---|
 | `GET /gmail/auth` | none | 303 to Google with `state` and PKCE. Open it in the browser. 503 names any missing setting. |
 | `GET /gmail/allow-sending` **added** | none | 303 to Google for the separate permission to email the briefing. 409 if the main Gmail is not connected. Coming back turns the email on. |
-| `GET /gmail/callback` | code, state | A small page that says whether Gmail is connected. 409 if `state` is invalid, expired or already used. 403 for any account other than the one being connected. It links to the overview. Also used by the other Gmail mailboxes. |
+| `GET /gmail/callback` | code, state | A small page that says whether Gmail is connected. 409 if `state` is unknown or older than 30 minutes. A `state` that was already used gives the first answer again and does nothing. 403 for any account other than the one being connected. It links to the overview. Also used by the other Gmail mailboxes. |
 | `GET /outlook/callback` **added** | code, state | The same for Microsoft |
 | `GET /gmail/emails` | mailbox, priority, requires_reply, sender, q, from, to, cursor, limit | list of Email from every mailbox, incoming mail only. `requires_reply=true` leaves out mail the owner has answered. |
 | `GET /gmail/emails/{email_id}` **added** | none | Email with body_text |

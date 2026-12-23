@@ -16,6 +16,8 @@ As built, migration 0009. PostgreSQL 17 with `pgvector`. Three tables of the pla
 erDiagram
     users ||--o{ user_sessions : has
     users ||--o{ connected_accounts : has
+    user_sessions ||--o{ sign_ins : starts
+    connected_accounts ||--o{ sign_ins : is_for
     users ||--o{ contacts : knows
     users ||--o{ tasks : owns
     users ||--o{ memory_records : owns
@@ -114,7 +116,8 @@ erDiagram
 | Table | Main columns | Constraints and indexes |
 |---|---|---|
 | `users` | email, password_hash, display_name, timezone (default `Asia/Colombo`), is_active, briefing_enabled (default true), briefing_time (default 07:00), briefing_email (default false), keep_mail_days (empty, 90, 180 or 365) | unique `lower(email)` |
-| `user_sessions` **added** | user_id, token_hash, expires_at, revoked_at, and for one sign-in at Google or Microsoft: oauth_account_id, oauth_state_hash, oauth_verifier_enc, oauth_key_version, oauth_expires_at | unique `token_hash` |
+| `user_sessions` **added** | user_id, token_hash, expires_at, revoked_at | unique `token_hash` |
+| `sign_ins` **added** | One sign-in at Google or Microsoft: session_id, state_hash, account_id (empty for the main Gmail), sending, verifier_enc (cleared on first use), key_version, expires_at, used_at, result_status, result_detail | unique `state_hash`; (session_id); (account_id) |
 | `connected_accounts` | user_id, provider (`GMAIL`, `OUTLOOK`, `IMAP`), external_account_id, client_id, imap_host, imap_port, imap_username, secret_enc (client secret or mail password) and secret_key_version, status (`ACTIVE`, `NEEDS_REAUTH`, `DISCONNECTED`), sync_cursor, last_synced_at, next_sync_at. The last error is on the `jobs` row. | unique (user_id, provider, external_account_id) |
 | `oauth_tokens` | connected_account_id, purpose (`READ`, `SEND`), access_token_enc, refresh_token_enc, key_version, scopes, expires_at | unique (connected_account_id, purpose). Ciphertext in `bytea`. |
 
@@ -171,6 +174,7 @@ LangGraph's PostgreSQL checkpointer creates its own tables. They live in a `lang
 | 0007 | Lowers the priority of stored promotions |
 | 0009 | `notification_logs`, the send permission, briefing by email, the limit for stored mail |
 | 0010 | The owner's own priority for an email |
+| 0011 | `sign_ins`, instead of one sign-in inside `user_sessions` |
 
 ## What is deleted, and when
 
@@ -179,5 +183,6 @@ LangGraph's PostgreSQL checkpointer creates its own tables. They live in a `lang
 | Emails, their summaries, briefings | When older than the owner's limit. Without a limit, never. |
 | Tasks, notes, conversations | When the owner deletes them. Conversations cannot be deleted yet. |
 | Tokens and mail passwords | On disconnecting. The send token also when the briefing email is turned off. |
+| Sign-ins at Google and Microsoft | At the next sign-in, when they expired more than a day ago |
 | Saved state of a workflow | When it finishes |
 | Audit log | Never |

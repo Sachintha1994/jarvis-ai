@@ -27,6 +27,7 @@ What was decided, why, and where the project differs from [the plan](../JARVIS_A
 - **The email pipeline has no tools.** A message can mislead the model, but the model can only fill in a form that the code checks. Only the assistant proposes changes, and each needs a yes.
 - **Memory holds only what the owner wrote or approved.** Otherwise a stranger could plant a "fact" in an email.
 - **Sending has its own permission.** The read permission cannot send. When the owner turns on the briefing by email, Google asks for `gmail.send`, and that token is stored apart from the other and deleted when it is turned off. The code can send only to the owner's own address.
+- **Each sign-in at Google or Microsoft has its own row** (2026-12-23). Before, a double click or a second window ended the first sign-in, and loading the return page again showed "expired or already used" instead of what had happened. Now the first answer is repeated, for about a day.
 - **What may have left is not sent again.** Gmail has no key that would recognise a repeat. A refused connection or a "try later" is tried again up to 8 times. A timeout after sending is recorded as `UNCERTAIN`, because the briefing is in Jarvis anyway.
 - **The figures of a briefing come from SQL.** The model adds words. Without it, the briefing is plain but complete, and the email waits for the words for at most an hour.
 
