@@ -13,7 +13,7 @@ export function Settings({ user }: { user: User }) {
   return (
     <div className="max-w-4xl space-y-6">
       <Heading title="Settings" />
-      <div className="divide-y divide-line rounded-xl border border-line bg-surface">
+      <div className="divide-y divide-line rounded-2xl border border-line bg-surface">
         <Section title="Daily briefing" note="A short summary of your mail and tasks.">
           <BriefingSettings />
         </Section>
@@ -216,7 +216,7 @@ function BriefingSettings() {
           role="switch"
           checked={briefing_enabled}
           onChange={() => change.mutate({ briefing_enabled: !briefing_enabled })}
-          className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-edge transition-colors before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-5"
+          className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-edge transition-colors before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition checked:bg-accent checked:before:bg-knob checked:before:translate-x-5"
         />
       </label>
       <label className="block w-40">

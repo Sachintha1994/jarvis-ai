@@ -74,7 +74,7 @@ export function EmailList() {
           {byDay(items).map(([day, mail]) => (
             <section key={day}>
               <h2 className="mb-2 font-medium text-muted">{day}</h2>
-              <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+              <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
                 {mail.map((email) => (
                   <EmailRow key={email.id} email={email} mailbox={mailboxes.length > 1 && !mailbox} clock />
                 ))}

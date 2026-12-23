@@ -53,7 +53,7 @@ function List({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
       <h2 className="mb-2 font-medium text-muted">{title}</h2>
-      <ul className="overflow-hidden rounded-xl border border-line bg-surface">{children}</ul>
+      <ul className="overflow-hidden rounded-2xl border border-line bg-surface">{children}</ul>
     </section>
   );
 }

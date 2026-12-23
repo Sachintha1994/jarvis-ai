@@ -80,8 +80,8 @@ function Frame({ user }: { user: User }) {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[14rem_1fr]">
-      <header className="flex items-center bg-brand px-4 py-2.5 text-brand-ink md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:overflow-y-auto md:px-3 md:py-5">
-        <a href="#/" className="flex items-center gap-2.5 text-lg font-semibold md:mb-6 md:px-3">
+      <header className="flex items-center border-white/10 bg-brand px-4 py-2.5 text-brand-ink md:sticky md:border-r md:top-0 md:h-dvh md:flex-col md:items-stretch md:overflow-y-auto md:px-3 md:py-5">
+        <a href="#/" className="flex items-center gap-2.5 wide text-lg font-semibold focus-visible:outline-lime md:mb-6 md:px-3">
           <img src="/icon.svg" alt="" className="size-8 rounded-lg ring-1 ring-white/25" />
           Jarvis
         </a>
@@ -92,7 +92,7 @@ function Frame({ user }: { user: User }) {
               href={`#/${path}`}
               onClick={toTop}
               aria-current={section === path ? "page" : undefined}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-white aria-[current]:bg-white/15 aria-[current]:text-white"
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-lime aria-[current]:bg-lime aria-[current]:text-lime-ink"
             >
               <Icon name={icon} />
               {name}
@@ -103,7 +103,7 @@ function Frame({ user }: { user: User }) {
           <p className="truncate text-white/80" title={user.email}>
             {user.email}
           </p>
-          <button type="button" onClick={() => void logOut()} className="mt-1 flex min-h-9 items-center gap-2 font-medium underline-offset-4 hover:underline focus-visible:outline-white">
+          <button type="button" onClick={() => void logOut()} className="mt-1 flex min-h-9 items-center gap-2 font-medium underline-offset-4 hover:underline focus-visible:outline-lime">
             <Icon name="logout" className="size-4.5" />
             Log out
           </button>
@@ -120,6 +120,15 @@ function Frame({ user }: { user: User }) {
 /** A new screen starts at its top. Back and Forward keep their place. */
 function toTop() {
   window.scrollTo(0, 0);
+}
+
+/** The screen that is open has its icon on lime */
+function TabIcon({ name }: { name: IconName }) {
+  return (
+    <span className="rounded-full px-4 py-0.5 transition-colors group-aria-expanded:bg-lime group-aria-expanded:text-lime-ink group-aria-[current]:bg-lime group-aria-[current]:text-lime-ink">
+      <Icon name={name} className="size-5.5" />
+    </span>
+  );
 }
 
 function PhoneMenu({ section, email, logOut }: { section: string; email: string; logOut: () => void }) {
@@ -140,7 +149,7 @@ function PhoneMenu({ section, email, logOut }: { section: string; email: string;
     toTop();
   }
   const tab =
-    "flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted focus-visible:-outline-offset-2 aria-[current]:text-accent aria-expanded:text-accent";
+    "flex min-h-14 flex-col items-center justify-center gap-0.5 group text-xs font-medium text-muted focus-visible:-outline-offset-2 aria-[current]:text-ink aria-expanded:text-ink";
   return (
     <div className="md:hidden">
       {open && <div className="fixed inset-0 z-10 bg-black/40" onClick={() => setOpen(false)} />}
@@ -148,7 +157,7 @@ function PhoneMenu({ section, email, logOut }: { section: string; email: string;
         <div className="grid grid-cols-5">
           {DAILY.map(({ path, name, icon }) => (
             <a key={path} href={`#/${path}`} onClick={go} aria-current={section === path ? "page" : undefined} className={tab}>
-              <Icon name={icon} className="size-6" />
+              <TabIcon name={icon} />
               {name}
             </a>
           ))}
@@ -161,7 +170,7 @@ function PhoneMenu({ section, email, logOut }: { section: string; email: string;
             onClick={() => setOpen(!open)}
             className={tab}
           >
-            <Icon name="more" className="size-6" />
+            <TabIcon name="more" />
             More
           </button>
         </div>
@@ -173,7 +182,7 @@ function PhoneMenu({ section, email, logOut }: { section: string; email: string;
               href={`#/${path}`}
               onClick={go}
               aria-current={section === path ? "page" : undefined}
-              className="flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium aria-[current]:bg-accent-soft aria-[current]:text-accent"
+              className="flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium aria-[current]:bg-lime aria-[current]:text-lime-ink"
             >
               <Icon name={icon} />
               {name}

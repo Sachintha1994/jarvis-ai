@@ -100,7 +100,7 @@ function Conversation({ chatId }: { chatId: string | null }) {
   }
 
   return (
-    <section aria-label="Conversation" className="flex min-w-0 flex-col rounded-xl border border-line bg-surface lg:h-[calc(100dvh-9.5rem)] lg:min-h-112">
+    <section aria-label="Conversation" className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface lg:h-[calc(100dvh-9.5rem)] lg:min-h-112">
       {/* On a wide screen the messages scroll and the question stays in view */}
       <div className="flex-1 space-y-6 p-5 lg:overflow-y-auto" aria-live="polite">
         {chatId === null && (
@@ -132,7 +132,7 @@ function Conversation({ chatId }: { chatId: string | null }) {
         ))}
         <div ref={end} className="max-lg:scroll-mb-48" />
       </div>
-      <form onSubmit={submit} className="flex items-end gap-3 rounded-b-xl border-t border-line bg-surface p-4 max-lg:sticky max-lg:bottom-14 md:max-lg:bottom-0">
+      <form onSubmit={submit} className="flex items-end gap-3 rounded-b-2xl border-t border-line bg-surface p-4 max-lg:sticky max-lg:bottom-14 md:max-lg:bottom-0">
         <textarea
           aria-label="Your question"
           placeholder="Ask Jarvis"

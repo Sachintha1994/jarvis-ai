@@ -7,9 +7,9 @@ import { Icon, type IconName } from "./icons";
 /** For a button, and for a link that looks like one. `main` is the one thing the screen is for. */
 export function buttonClass(main = false): string {
   const look = main
-    ? "bg-action text-brand-ink hover:opacity-90"
+    ? "bg-action text-action-ink hover:opacity-85"
     : "border border-line bg-surface hover:border-edge hover:bg-sunken";
-  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 font-medium whitespace-nowrap transition-colors disabled:opacity-60 md:min-h-10 ${look}`;
+  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 font-medium whitespace-nowrap transition-colors disabled:opacity-60 md:min-h-10 ${look}`;
 }
 
 export function Button({
@@ -38,8 +38,8 @@ export function Button({
   );
 }
 
-export const FIELD = "min-h-11 w-full rounded-lg border border-edge bg-surface px-3 py-2 placeholder:text-muted disabled:opacity-60 md:min-h-10";
-export const LINK = "font-medium text-accent underline-offset-4 hover:underline";
+export const FIELD = "min-h-11 w-full rounded-xl border border-edge bg-surface px-3 py-2 placeholder:text-muted disabled:opacity-60 md:min-h-10";
+export const LINK = "font-medium text-accent decoration-edge underline underline-offset-4 hover:decoration-current hover:decoration-2";
 
 /** A quiet action inside a list */
 export function TextButton({
@@ -61,7 +61,7 @@ export function TextButton({
       onClick={onClick}
       disabled={disabled}
       autoFocus={autoFocus}
-      className={`min-h-9 text-sm font-medium underline-offset-4 hover:underline disabled:opacity-60 ${danger ? "text-urgent" : "text-accent"}`}
+      className={`min-h-9 text-sm font-medium decoration-edge underline underline-offset-4 hover:decoration-current hover:decoration-2 disabled:opacity-60 ${danger ? "text-urgent" : "text-accent"}`}
     >
       {children}
     </button>
@@ -114,8 +114,8 @@ export function Heading({ title, children, note }: { title: string; children?: R
 
 export function EmptyCard({ children, icon = "check" }: { children: ReactNode; icon?: IconName }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-surface px-5 py-12 text-center">
-      <span className="grid size-11 place-items-center rounded-full bg-accent-soft text-accent">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-12 text-center">
+      <span className="grid size-11 place-items-center rounded-full bg-lime text-lime-ink">
         <Icon name={icon} />
       </span>
       <p className="max-w-md text-muted">{children}</p>
@@ -152,7 +152,7 @@ export function Tabs({ label, items, scope = false }: { label: string; items: { 
   const look = (active: boolean) =>
     scope
       ? `border-b-2 px-1 py-2.5 ${active ? "border-accent text-ink" : "border-transparent text-muted hover:border-edge hover:text-ink"}`
-      : `rounded-full border px-3.5 py-2 md:py-1.5 ${active ? "border-action bg-action text-brand-ink" : "border-line bg-surface hover:border-edge hover:bg-sunken"}`;
+      : `rounded-full border px-3.5 py-2 md:py-1.5 ${active ? "border-action bg-action text-action-ink" : "border-line bg-surface hover:border-edge hover:bg-sunken"}`;
   return (
     <nav
       ref={row}
@@ -175,7 +175,7 @@ export function Tabs({ label, items, scope = false }: { label: string; items: { 
 
 export function Panel({ title, link, children }: { title: string; link?: ReactNode; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-line bg-surface">
+    <section className="min-w-0 rounded-2xl border border-line bg-surface">
       <div className="flex items-center justify-between gap-4 px-5 pt-4 pb-2">
         <h2 className="min-w-0 truncate text-base font-semibold" title={title}>
           {title}
@@ -188,7 +188,7 @@ export function Panel({ title, link, children }: { title: string; link?: ReactNo
 }
 
 const NOTICES = {
-  warning: { look: "bg-important-soft", mark: "text-important", icon: "alert" },
+  warning: { look: "bg-notice", mark: "text-important", icon: "alert" },
   info: { look: "bg-accent-soft", mark: "text-accent", icon: "spark" },
 } as const;
 
@@ -196,7 +196,7 @@ const NOTICES = {
 export function Notice({ title, children, action, tone = "warning", icon }: { title: string; children: ReactNode; action?: ReactNode; tone?: keyof typeof NOTICES; icon?: IconName }) {
   const { look, mark, icon: usual } = NOTICES[tone];
   return (
-    <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl px-5 py-4 ${look}`} role="status">
+    <div className={`flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl px-5 py-4 ${look}`} role="status">
       <Icon name={icon ?? usual} className={`mt-0.5 size-5 self-start max-sm:hidden ${mark}`} />
       <div className="min-w-0 flex-1 basis-64 sm:-ml-2">
         <p className="font-semibold wrap-anywhere">{title}</p>
@@ -209,7 +209,7 @@ export function Notice({ title, children, action, tone = "warning", icon }: { ti
 
 export function Problem({ error, retry }: { error: Error; retry: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-4 rounded-xl bg-urgent-soft px-5 py-4">
+    <div role="alert" className="flex flex-wrap items-center gap-4 rounded-2xl bg-urgent-soft px-5 py-4">
       <Icon name="alert" className="size-5 text-urgent" />
       <p className="flex-1 basis-60">{error.message}</p>
       <Button onClick={retry}>Try again</Button>
@@ -221,7 +221,7 @@ export function Skeleton({ rows }: { rows: number }) {
   return (
     <div role="status" aria-label="Loading" className="space-y-3">
       {Array.from({ length: rows }, (_, row) => (
-        <div key={row} className="h-16 rounded-xl bg-sunken motion-safe:animate-pulse" />
+        <div key={row} className="h-16 rounded-2xl bg-sunken motion-safe:animate-pulse" />
       ))}
     </div>
   );
@@ -259,14 +259,14 @@ export function Avatar({ name }: { name: string }) {
 const TONES = {
   urgent: "bg-urgent-soft text-urgent",
   important: "bg-important-soft text-important",
-  good: "bg-accent-soft text-accent",
+  good: "bg-lime text-lime-ink",
   plain: "bg-sunken text-muted",
 };
 export type Tone = keyof typeof TONES;
 
 export function Tag({ children, tone = "plain", icon }: { children: ReactNode; tone?: Tone; icon?: IconName }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium whitespace-nowrap ${TONES[tone]}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap ${TONES[tone]}`}>
       {icon && <Icon name={icon} className="size-3.5" />}
       {children}
     </span>
@@ -323,7 +323,7 @@ export function EmailRow({ email, mailbox = false, clock = false }: { email: Ema
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-4">
             <span className="truncate text-muted">{sender}</span>
-            <time dateTime={email.received_at} className="shrink-0 text-sm text-muted tabular-nums">
+            <time dateTime={email.received_at} className="shrink-0 text-sm text-muted">
               {clock ? time(email.received_at) : shortDate(email.received_at)}
             </time>
           </div>
@@ -338,7 +338,7 @@ export function EmailRow({ email, mailbox = false, clock = false }: { email: Ema
 
 export function EmailRows({ emails, mailbox = false }: { emails: Email[]; mailbox?: boolean }) {
   return (
-    <ul className="overflow-hidden rounded-b-xl">
+    <ul className="overflow-hidden rounded-b-2xl">
       {emails.map((email) => (
         <EmailRow key={email.id} email={email} mailbox={mailbox} />
       ))}

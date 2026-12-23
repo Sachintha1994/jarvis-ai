@@ -63,7 +63,7 @@ function Earlier({ except }: { except: string }) {
   if (!items.length) return null;
   return (
     <Panel title="Earlier briefings">
-      <ul className="overflow-hidden rounded-b-xl">
+      <ul className="overflow-hidden rounded-b-2xl">
         {items.map(({ briefing_date, wording }) => (
           <li key={briefing_date} className="border-t border-line">
             <a href={`#/briefing/${briefing_date}`} className="block px-5 py-3 transition-colors hover:bg-sunken focus-visible:-outline-offset-2">
@@ -101,7 +101,7 @@ function Content({ data: { briefing_date, updated_at, wording, content }, childr
   const { email, attention, tasks, top, mailboxes } = content;
   return (
     <>
-      <section className="grid rounded-xl border border-line bg-surface lg:grid-cols-[1.4fr_1fr]">
+      <section className="grid rounded-2xl border border-line bg-surface lg:grid-cols-[1.4fr_1fr]">
         <div className="p-5 sm:p-7">
           <p className="text-muted">
             {weekday(briefing_date, "long")}, written at {time(updated_at)}
@@ -118,7 +118,7 @@ function Content({ data: { briefing_date, updated_at, wording, content }, childr
             {top.map((item, index) => (
               <li key={item.id}>
                 <a href={topLink(item)} className="group flex min-h-11 items-start gap-3 py-2">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-sm font-semibold text-accent tabular-nums">{index + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-lime text-sm font-semibold text-lime-ink">{index + 1}</span>
                   <span className="min-w-0 break-words underline-offset-4 group-hover:underline">
                     {item.title || "(no subject)"}
                     <span className="sr-only">{item.type === "EMAIL" ? ", email" : ", task"}</span>
@@ -204,5 +204,5 @@ function Mail({ items, empty = "" }: { items: Data["content"]["attention"]; empt
 }
 
 function List({ empty, children }: { empty: string; children: ReactNode[] }) {
-  return children.length ? <ul className="overflow-hidden rounded-b-xl">{children}</ul> : <p className="px-5 pb-4 text-muted">{empty}</p>;
+  return children.length ? <ul className="overflow-hidden rounded-b-2xl">{children}</ul> : <p className="px-5 pb-4 text-muted">{empty}</p>;
 }

@@ -33,7 +33,7 @@ export function Approval({ approval }: { approval: Data }) {
   const words = ACTIONS[approval.action_type];
   const pending = approval.status === "PENDING";
   return (
-    <div className={`rounded-xl px-5 py-4 ${pending ? "bg-important-soft" : "border border-line"}`}>
+    <div className={`rounded-2xl px-5 py-4 ${pending ? "bg-notice" : "border border-line"}`}>
       <p className="font-semibold">
         {pending ? (words?.ask ?? "Allow this?") : approval.status === "EXECUTED" ? (words?.done ?? "Done") : RESULTS[approval.status]}
       </p>

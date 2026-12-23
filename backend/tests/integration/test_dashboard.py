@@ -151,6 +151,7 @@ async def test_the_screens_are_served_with_a_strict_policy(app: App) -> None:
     assert '<div id="root">' in page.text
     policy = page.headers["content-security-policy"]
     assert "script-src 'self';" in policy
+    assert "font-src 'self';" in policy
     assert "frame-ancestors 'none'" in policy
     assert "unsafe" not in policy
     assert page.headers["cache-control"] == "no-cache"

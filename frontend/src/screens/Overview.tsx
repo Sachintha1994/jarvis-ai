@@ -95,7 +95,7 @@ function Content({ data, mailbox }: { data: Data; mailbox: string }) {
         <h2 id="week" className="mb-2 font-medium text-muted">
           Last 7 days
         </h2>
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
           <Figure label="Emails" icon="mail" value={counts.total} note={`${counts.today} today`} href={emailsLink({ mailbox })} />
           <Figure label="Urgent" icon="alert" tone="text-urgent" value={read ? counts.urgent : null} href={emailsLink({ show: "urgent", mailbox })} />
           <Figure label="Important" icon="flag" tone="text-important" value={read ? counts.important : null} href={emailsLink({ show: "important", mailbox })} />
@@ -276,7 +276,7 @@ function Figure({ label, icon, tone = "text-muted", value, note, href }: { label
           {label}
         </a>
       </dt>
-      <dd className="mt-1 text-3xl font-semibold tabular-nums">
+      <dd className="mt-1 wide text-3xl font-semibold">
         {value === null ? <span aria-label="Not known yet">–</span> : value.toLocaleString("en")}
         {note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
       </dd>
@@ -346,7 +346,7 @@ function PerDay({ days }: { days: Data["days"] }) {
           const today = index === days.length - 1;
           return (
             <li key={day} className="group flex h-full flex-1 flex-col items-center justify-end" title={`${weekday(day, "long")}: ${plural(count, "email")}`}>
-              <span className={`text-sm tabular-nums ${today ? "font-semibold" : "text-muted"}`}>{count}</span>
+              <span className={`text-sm ${today ? "font-semibold" : "text-muted"}`}>{count}</span>
               <svg className={`mt-1 w-full max-w-8 flex-1 overflow-hidden ${today ? "text-accent" : "text-bar"}`} viewBox="0 0 24 100" preserveAspectRatio="none" aria-hidden="true">
                 <rect width="24" height={(count / most) * 100} y={100 - (count / most) * 100} fill="currentColor" />
               </svg>
@@ -374,7 +374,7 @@ function Share({ title, rows }: { title: string; rows: { name: string; count: nu
               ) : (
                 <span>{name}</span>
               )}
-              <span className="text-muted tabular-nums">{count}</span>
+              <span className="text-muted">{count}</span>
             </div>
             <Meter part={count} whole={most} />
           </li>
