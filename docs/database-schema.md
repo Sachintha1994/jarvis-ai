@@ -183,5 +183,6 @@ LangGraph's PostgreSQL checkpointer creates its own tables. They live in a `lang
 | Emails, their summaries, briefings | When older than the owner's limit. Without a limit, never. |
 | Tasks, notes, conversations | When the owner deletes them. Conversations cannot be deleted yet. |
 | Tokens and mail passwords | On disconnecting. The send token also when the briefing email is turned off. |
+| Sign-ins at Google and Microsoft | At the next sign-in, when they expired more than a day ago |
 | Saved state of a workflow | When it finishes |
 | Audit log | Never |
