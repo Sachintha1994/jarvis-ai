@@ -85,6 +85,20 @@ Retention: Settings has "Keep mail for". It is off until the owner chooses 3 mon
 
 All eight pages of the plan are there. The Gmail page is called Integrations, because it covers every mailbox.
 
+## Beyond the plan: sender rules, reply drafts, notifications
+
+Added on 2026-12-23, at the owner's request.
+
+| What | Evidence |
+|---|---|
+| A rule for a sender covers old and new mail, and the owner's choice for one email wins | test_rules_drafts_alerts. Offered, set and shown in Chromium. |
+| Drafts are only written for mail that needs one, after all mail has been read | test_rules_drafts_alerts |
+| Nothing is sent, and a hostile email gets no notes or links into a draft | test_rules_drafts_alerts |
+| A draft from the button to the copied text | In Chromium with a worker and Gemma 4 E4B, on made-up mail. A wish in romanized Sinhala was followed. |
+| Drafts do not invent answers | Six made-up cases tried by hand with Gemma 4 E4B, which left gaps. The instructions were tuned on them. |
+| Each notification is shown once, and none for what the owner already knows | test_rules_drafts_alerts, test_alerts |
+| Notifications in the browser | Chromium with an imitation of the system's popup. **A real Windows popup has not been seen.** |
+
 ## Phase 7: Testing, hardening and deployment
 
 Tried on 2026-12-23 on a local copy of the server, with a made-up domain and an own certificate authority:
@@ -105,11 +119,11 @@ What is needed from the owner, in this order: approval to deploy, an Oracle Clou
 
 2026-12-23:
 
-- `pytest`: 295 passed, on PostgreSQL 17
-- `ruff check`, `ruff format --check`, `mypy` (strict, 169 files): clean
+- `pytest`: 321 passed, on PostgreSQL 17
+- `ruff check`, `ruff format --check`, `mypy` (strict, 188 files): clean
 - `npm run build` gives exactly the committed screens
 - `pip-audit`: no known vulnerabilities
-- A database of the version before, with an account, a token and an email in it, was upgraded with nothing lost
+- A database of the version before, with an account, a token and an email in it, was upgraded with nothing lost. Migration 0012 came after that, and was run forward, back and forward again.
 
 ## Out of scope
 

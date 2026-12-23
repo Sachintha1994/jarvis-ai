@@ -294,7 +294,7 @@ async def test_integrations_and_disconnecting(app: App) -> None:
 async def test_preferences_are_saved_and_audited(app: App) -> None:
     assert await ok(await app.browser.get(f"{API}/preferences")) == {
         "briefing_enabled": False, "briefing_time": "07:00:00", "briefing_email": False,
-        "may_send": False, "keep_mail_days": None,
+        "may_send": False, "keep_mail_days": None, "draft_replies": False,
     }  # fmt: skip
     changed = await app.browser.patch(f"{API}/preferences", json={"briefing_time": "06:30"})
     assert (await ok(changed))["briefing_time"] == "06:30:00"

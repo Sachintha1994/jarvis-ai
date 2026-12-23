@@ -16,6 +16,7 @@ from app.agents.assistant import workflow as assistant
 from app.agents.briefing import workflow as daily_briefing
 from app.agents.email import workflow as email_analysis
 from app.agents.engine_check import workflow as engine_check
+from app.agents.reply import workflow as reply_draft
 from app.core.config import Settings, get_settings
 from app.core.errors import DeferJobError, JobError, PermanentJobError
 from app.core.logging import configure_logging, get_logger
@@ -30,10 +31,12 @@ from app.integrations.mail import open_mail_http
 from app.models import Job
 from app.repositories.jobs import JobRepository
 from app.services.actions import ActionRegistry
+from app.services.alerts import AlertWatch
 from app.services.approvals import RESUME_JOB, ApprovalExecutor
 from app.services.assistant import REMEMBER, AssistantStore
 from app.services.briefings import BriefingWriter
 from app.services.delivery import BriefingDelivery
+from app.services.drafts import DraftWriter
 from app.services.email_analysis import EmailAnalysisStore
 from app.services.llm import LLMService
 from app.services.mail_sync import ANALYSIS_JOB, SYNC_JOB, MailSync
@@ -74,6 +77,7 @@ class Worker:
         briefings: BriefingWriter,
         delivery: BriefingDelivery,
         retention: Retention,
+        alerts: AlertWatch,
         lease: timedelta,
     ) -> None:
         self._id = uuid.uuid4()
@@ -84,6 +88,7 @@ class Worker:
         self._briefings = briefings
         self._delivery = delivery
         self._retention = retention
+        self._alerts = alerts
         self._lease = lease
 
     async def run(self, stop: asyncio.Event, concurrency: int) -> None:
@@ -154,7 +159,8 @@ class Worker:
         briefing = await self._briefings.queue_due()
         delivery = await self._delivery.queue_due()
         removed = await self._retention.clean()
-        if expired or buried or syncs or samples or briefing or delivery or removed:
+        alerts = await self._alerts.collect()
+        if any((expired, buried, syncs, samples, briefing, delivery, removed, alerts)):
             logger.info(
                 "housekeeping",
                 approvals_expired=expired,
@@ -164,6 +170,7 @@ class Worker:
                 briefing_queued=briefing,
                 briefing_email_queued=delivery,
                 old_records_deleted=removed,
+                alerts_added=alerts,
             )
 
     async def _settle(self, job: Job, change: Callable[[JobRepository], Awaitable[bool]]) -> bool:
@@ -230,6 +237,7 @@ def build_handlers(
     approvals: ApprovalExecutor,
     mail: MailSync,
     delivery: BriefingDelivery,
+    drafts: DraftWriter,
 ) -> dict[str, Handler]:
     def clean_up(status: RunStatus, thread_id: str) -> AfterCommit | None:
         """Finished state is deleted, but only after the job is marked done."""
@@ -257,6 +265,14 @@ def build_handlers(
         status = await runner.start(email_analysis.NAME, uuid.UUID(email_id), state, job.id)
         return clean_up(status, f"{email_analysis.NAME}:{email_id}")
 
+    async def write_reply(job: Job) -> AfterCommit | None:
+        request_id = job.payload["request_id"]
+        if not await drafts.still_wanted(uuid.UUID(request_id), job.user_id):
+            return None
+        state: AgentState = {"user_id": str(job.user_id), "subject_id": request_id}
+        status = await runner.start(reply_draft.NAME, uuid.UUID(request_id), state, job.id)
+        return clean_up(status, f"{reply_draft.NAME}:{request_id}")
+
     async def answer_question(job: Job) -> AfterCommit | None:
         message_id = job.payload["message_id"]
         state: AgentState = {"user_id": str(job.user_id), "subject_id": message_id}
@@ -276,6 +292,7 @@ def build_handlers(
         RESUME_JOB: resume_workflow,
         SYNC_JOB: sync_mail,
         ANALYSIS_JOB: analyse_email,
+        reply_draft.NAME: write_reply,
         assistant.NAME: answer_question,
         daily_briefing.NAME: write_briefing,
         DELIVERY_JOB: email_briefing,
@@ -309,11 +326,13 @@ async def build_worker(
             )
             approvals = ApprovalExecutor(database, actions)
             briefings = BriefingWriter(database)
+            drafts = DraftWriter(database)
             runner = WorkflowRunner(
                 pool,
                 {
                     engine_check.NAME: engine_check.build(llm, approvals),
                     email_analysis.NAME: email_analysis.build(llm, EmailAnalysisStore(database)),
+                    reply_draft.NAME: reply_draft.build(llm, drafts),
                     assistant.NAME: assistant.build(llm, approvals, AssistantStore(database)),
                     daily_briefing.NAME: daily_briefing.build(llm, briefings),
                 },
@@ -323,12 +342,13 @@ async def build_worker(
             delivery = BriefingDelivery(database, mailboxes)
             yield Worker(
                 database,
-                build_handlers(runner, approvals, mail, delivery),
+                build_handlers(runner, approvals, mail, delivery, drafts),
                 approvals,
                 mail,
                 briefings,
                 delivery,
                 Retention(database),
+                AlertWatch(database),
                 timedelta(seconds=settings.job_lease_seconds),
             )
     finally:

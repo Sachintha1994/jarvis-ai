@@ -72,6 +72,8 @@ api → services → repositories → models
 
 **Emailing the briefing.** Only when the owner turned it on. It waits up to an hour for the model's words. A row for that day is marked `SENDING` before the call, and a database rule allows one row a day. What surely did not leave is tried again, up to 8 times. If the answer is unclear or the process stopped, the row becomes `UNCERTAIN` and nothing is sent again.
 
+**Alerts.** Once a minute the worker notes new urgent mail and deadlines that come close, each once. An open Jarvis page asks for them once a minute and shows them as notifications of the operating system. Whether each still matters is checked at that moment.
+
 **Deleting old mail.** Only with a limit chosen by the owner, 500 emails a minute, recorded in the audit log.
 
 ## 3. Technology

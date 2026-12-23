@@ -22,6 +22,10 @@
 ## Limits
 
 - The model can be wrong. In tests it missed a deadline written in romanized Sinhala. It answers romanized Sinhala in Sinhala letters or English.
+- Reply drafts from the local model are plain and short. Without the owner's words they have gaps to fill in. Mail in romanized Sinhala gets a draft in English, often a weak one.
+- Notifications need Jarvis open in a browser tab. The browser may delay them when the tab has been in the background for long.
+- A reply draft is based on one email, not on the whole conversation. Changes made in its box are not saved.
+- A sender rule is for one address. Someone who writes from several needs several rules.
 - Attachments are not opened. Jarvis does not know what is in them.
 - Spam folders are not read. For Outlook and IMAP only the inbox and the sent folder are.
 - An IMAP password is not limited to reading, because IMAP has no such thing. Jarvis itself only reads.

@@ -63,7 +63,7 @@ Output: priority, summary, requires_reply, action_items, deadline and the exact 
 - A deadline is kept only if the quoted text is in the email and the date is plausible. A date without a time means the end of that day in the owner's timezone.
 - `SPAM` never gets action items, a deadline or a reply flag, because spam often makes demands. Neither does an offer, which is what the model calls kind `OFFER` and Gmail a promotion, and an offer is never more than `NORMAL`.
 - When there is something to do, a deadline today or tomorrow makes the priority `URGENT`, and a later one at least `IMPORTANT`. Small models find the date but often still say `NORMAL`.
-- A priority the owner chose is stored apart and wins over all of this, also when the mail is read again. If the owner called it `SPAM` before the model came to it, it makes no tasks.
+- A priority the owner chose, for the email or as a rule for its sender, is stored apart and wins over all of this, also when the mail is read again. If the owner called it `SPAM` before the model came to it, it makes no tasks.
 - Answers that are too long are cut.
 
 Before the model sees the text, each link is cut to its site and repeated lines go, because tracking links can be most of a mail. Of a Gmail promotion only the first 1,500 characters are read, after all other mail.
@@ -123,6 +123,24 @@ flowchart LR
 5. `execute_action` checks the approval and the hash in the database and runs the stored payload in the same transaction that marks it used, so it runs once.
 
 On resume, LangGraph runs the interrupted node again from its start. That is why creating the approval, waiting and executing are three separate nodes.
+
+## 5. Reply draft
+
+```mermaid
+flowchart LR
+    S([start]) --> A[write<br/>LLM, no tools]
+    A -->|invalid, first time| A
+    A -->|valid| W[save]
+    A -->|invalid again| F[mark_failed]
+    W --> E([end])
+    F --> E
+```
+
+The run belongs to a request, not to the email, so asking again starts a new one and the older result is dropped. The model sees this one email and what the owner wants to say. It does not get notes, tasks or other mail, because a hostile email could ask for them in the answer. The owner's wish is an instruction, the email never is. Links in the answer are replaced by `[link]` in code.
+
+The model names the sender's questions first. Without a wish from the owner, it leaves a gap in square brackets for each answer instead of inventing one. With a wish, it first says in English what the owner wants, because a wish in romanized Sinhala was lost without that step.
+
+A draft that the owner asked for goes before everything else. Saving an analysis plans one for mail of the last 2 days that needs a reply, which waits until all mail has been read, and is dropped if the owner has answered by then.
 
 ## Tests for each graph
 

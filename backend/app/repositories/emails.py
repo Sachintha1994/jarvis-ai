@@ -39,8 +39,10 @@ from app.models import (
 
 # Canned summaries are never shown as if they were about the mail
 REAL_SUMMARY = and_(EmailSummary.email_id == Email.id, EmailSummary.model != SAMPLE_MODEL)
-# The owner's choice wins over the model's
-final_priority = func.coalesce(Email.owner_priority, EmailSummary.priority)
+# The owner's choice for the email comes first, then their rule for the sender, then the model
+final_priority = func.coalesce(
+    Email.owner_priority, EmailAddress.rule_priority, EmailSummary.priority
+)
 # Spam asks for nothing, also when only the owner calls it spam
 ASKS_FOR_REPLY = and_(EmailSummary.requires_reply, final_priority != Priority.SPAM)
 GMAIL_CATEGORIES = ("PROMOTIONS", "SOCIAL", "UPDATES", "FORUMS")
@@ -57,9 +59,13 @@ class EmailRow:
 
     @property
     def priority(self) -> Priority | None:
-        """The owner's choice, or else the model's."""
-        chosen = self.email.owner_priority or (self.summary.priority if self.summary else None)
+        """The owner's choice, or else their rule for the sender, or else the model's."""
+        chosen = self.owners_priority or (self.summary.priority if self.summary else None)
         return Priority(chosen) if chosen else None
+
+    @property
+    def owners_priority(self) -> str | None:
+        return self.email.owner_priority or self.sender.rule_priority
 
     @property
     def requires_reply(self) -> bool:
@@ -327,6 +333,32 @@ class EmailRepository:
             .where(EmailSummary.deadline >= func.now(), final_priority != Priority.SPAM)
             .order_by(EmailSummary.deadline, Email.id)
             .limit(limit)
+        )
+        return [EmailRow(*row) for row in await self._session.execute(query)]
+
+    async def newly_urgent(self, user_id: uuid.UUID, since: datetime) -> list[EmailRow]:
+        """Unanswered urgent mail that the owner may not know of yet. Not what they called
+        urgent themselves, nor what was there when they made a rule for the sender."""
+        query = self._rows(user_id).where(
+            Email.direction == Direction.INCOMING,
+            Email.received_at >= since,
+            Email.owner_priority.is_(None),
+            final_priority == Priority.URGENT,
+            or_(EmailAddress.rule_set_at.is_(None), EmailAddress.rule_set_at < Email.created_at),
+            ~self._replied(),
+        )
+        return [EmailRow(*row) for row in await self._session.execute(query)]
+
+    async def due_without_task(
+        self, user_id: uuid.UUID, start: datetime, end: datetime
+    ) -> list[EmailRow]:
+        """Unanswered mail with a deadline in this time. Where it became a task, the task
+        counts instead, because the owner may have finished or moved it."""
+        query = self._rows(user_id).where(
+            EmailSummary.deadline.between(start, end),
+            final_priority != Priority.SPAM,
+            ~self._replied(),
+            ~exists().where(Task.source_email_id == Email.id),
         )
         return [EmailRow(*row) for row in await self._session.execute(query)]
 

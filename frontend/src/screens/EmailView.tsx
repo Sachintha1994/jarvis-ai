@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-import { api, type EmailDetail, type Priority } from "../api";
+import { api, type Draft, type EmailDetail, type Priority } from "../api";
 import { deadline, fullDate } from "../format";
 import { Icon } from "../icons";
-import { Avatar, Button, Panel, PRIORITIES, Problem, Skeleton, Tag, TextButton } from "../ui";
+import { Avatar, Button, FIELD, Panel, LINK, PRIORITIES, Problem, Skeleton, Tag, TextButton } from "../ui";
 
 export function EmailView({ id }: { id: string }) {
-  const email = useQuery({ queryKey: ["email", id], queryFn: () => api.email(id) });
+  const email = useQuery({
+    queryKey: ["email", id],
+    queryFn: () => api.email(id),
+    // Until the draft that was asked for is there
+    refetchInterval: ({ state }) => (state.data?.draft?.status === "WAITING" ? (state.data.draft.asked ? 3_000 : 30_000) : false),
+  });
   const { data } = email;
   // The list this was opened from can be scrolled far down
   useEffect(() => {
@@ -43,6 +48,7 @@ export function EmailView({ id }: { id: string }) {
             <div className="min-w-0 space-y-6 lg:sticky lg:top-8 lg:order-last">
               <PriorityChoice email={data} />
               <Analysis email={data} />
+              <ReplyDraft email={data} />
             </div>
             <Panel title="Original message">
               {/* Always plain text: mail from strangers is never shown as HTML */}
@@ -68,6 +74,14 @@ function PriorityChoice({ email }: { email: EmailDetail }) {
       await queries.invalidateQueries({ queryKey: ["overview"] });
     },
   });
+  // Every list and figure can change with a rule, this email too
+  const always = useMutation({
+    mutationFn: (priority: Priority) => api.setSenderRule(email.sender.address, priority),
+    onSuccess: () => queries.invalidateQueries(),
+  });
+  const { sender_rule: rule } = email;
+  const byRule = rule !== null && !email.priority_set_by_owner;
+  const error = save.error ?? always.error;
   const judged = email.analysis?.priority;
   // Shown at once, before the answer comes
   const shown = save.isPending ? (save.variables ?? judged) : email.priority;
@@ -95,25 +109,130 @@ function PriorityChoice({ email }: { email: EmailDetail }) {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 text-sm text-muted">
           <p>
-            {email.priority_set_by_owner
-              ? `You chose this.${judged ? ` The AI said ${PRIORITIES[judged].label}.` : ""}`
-              : judged
-                ? "Chosen by the AI. Pick another if it is wrong."
-                : "The AI has not chosen one. You can pick it yourself."}
+            {byRule
+              ? `Your rule for ${email.sender.address}.${judged ? ` The AI said ${PRIORITIES[judged].label}.` : ""}`
+              : email.priority_set_by_owner
+                ? `You chose this.${judged ? ` The AI said ${PRIORITIES[judged].label}.` : ""}`
+                : judged
+                  ? "Chosen by the AI. Pick another if it is wrong."
+                  : "The AI has not chosen one. You can pick it yourself."}
           </p>
           {email.priority_set_by_owner && (
             <TextButton disabled={save.isPending} onClick={() => save.mutate(null)}>
               Undo my choice
             </TextButton>
           )}
+          {byRule && (
+            <a href="#/settings" className={`text-sm ${LINK}`}>
+              Change the rule
+            </a>
+          )}
         </div>
-        {save.error && (
+        {email.priority_set_by_owner && email.priority && rule !== email.priority && (
+          <div className="space-y-3 rounded-xl bg-accent-soft px-4 py-3">
+            <p className="wrap-anywhere">
+              Should all mail from {email.sender.address} be {PRIORITIES[email.priority].label}? That includes the mail that is already here.
+            </p>
+            <Button disabled={always.isPending} onClick={() => always.mutate(email.priority!)}>
+              Yes, always
+            </Button>
+          </div>
+        )}
+        {email.priority_set_by_owner && rule === email.priority && <p className="text-sm text-muted">This is also your rule for all mail from this sender.</p>}
+        {error && (
           <p role="alert" className="text-urgent">
-            {save.error.message}
+            {error.message}
           </p>
         )}
       </div>
     </Panel>
+  );
+}
+
+/** Written by the AI, for the owner to check, change and copy. Nothing here can send it. */
+function ReplyDraft({ email }: { email: EmailDetail }) {
+  const queries = useQueryClient();
+  const { draft } = email;
+  const [wish, setWish] = useState(draft?.wish ?? "");
+  const write = useMutation({
+    mutationFn: () => api.draftReply(email.id, wish.trim()),
+    onSuccess: (changed) => queries.setQueryData(["email", email.id], changed),
+  });
+  if (email.priority === "SPAM") return null;
+  const busy = write.isPending || (draft?.status === "WAITING" && draft.asked);
+  return (
+    <Panel title="Reply draft">
+      <div className="space-y-4 px-5 pt-1 pb-5">
+        {draft?.status === "READY" && !write.isPending && <DraftText key={draft.updated_at} draft={draft} />}
+        <div role="status" className="empty:hidden">
+          {busy ? (
+            <p>The AI is writing. This can take a minute or two. {draft?.problem && "It has to try again, so it takes longer."}</p>
+          ) : draft?.status === "WAITING" ? (
+            <p>The AI writes a draft when it has read your other mail.</p>
+          ) : (
+            draft?.status === "FAILED" && <p>The AI could not write a draft. You can try again.</p>
+          )}
+        </div>
+        {!busy && (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              write.mutate();
+            }}
+          >
+            <label className="block">
+              <span className="font-medium">What should it say?</span> <span className="text-sm text-muted">You can leave this empty.</span>
+              <input value={wish} maxLength={500} onChange={(event) => setWish(event.target.value)} placeholder="Yes, but after Friday" className={`mt-1 ${FIELD}`} />
+            </label>
+            <Button type="submit" icon="reply">
+              {draft?.status === "READY" ? "Write it again" : draft?.status === "WAITING" ? "Write it now" : "Write a draft"}
+            </Button>
+          </form>
+        )}
+        {write.error && (
+          <p role="alert" className="text-urgent">
+            {write.error.message}
+          </p>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function DraftText({ draft }: { draft: Draft }) {
+  const [text, setText] = useState(draft.text ?? "");
+  const [outcome, setOutcome] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setOutcome("Copied. Paste it into your reply.");
+    } catch {
+      setOutcome("Your browser did not allow it. Select the text and copy it yourself.");
+    }
+  }
+  return (
+    <div className="space-y-3">
+      <textarea
+        aria-label="Reply draft"
+        value={text}
+        rows={Math.min(16, Math.max(6, Math.ceil(text.length / 45) + text.split("\n").length / 2))}
+        onChange={(event) => {
+          setText(event.target.value);
+          setOutcome("");
+        }}
+        className={`${FIELD} leading-relaxed`}
+      />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button main icon="copy" onClick={() => void copy()}>
+          Copy
+        </Button>
+        <p role="status" className="min-w-0 flex-1 text-sm text-muted">
+          {outcome || (text.includes("[") ? "Fill in the parts in [ ] first." : "Check it first. The AI can be wrong.")}
+        </p>
+      </div>
+      <p className="text-sm text-muted">Jarvis does not send it, and does not keep your changes here.</p>
+    </div>
   );
 }
 

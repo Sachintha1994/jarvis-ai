@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, type User } from "./api";
 import { setTimezone } from "./format";
 import { Icon, type IconName } from "./icons";
+import { useNotifications } from "./notifications";
 import { useRoute } from "./route";
 import { Assistant } from "./screens/Assistant";
 import { Briefing, EarlierBriefing } from "./screens/Briefing";
@@ -63,6 +64,7 @@ function Frame({ user }: { user: User }) {
   const queries = useQueryClient();
   const { path } = useRoute();
   const [section = "", id] = path;
+  useNotifications();
   const name = SCREENS.find(({ path }) => path === section)?.name;
 
   useEffect(() => {

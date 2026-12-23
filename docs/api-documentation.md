@@ -51,6 +51,7 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
 | `GET /gmail/emails` | mailbox, priority, requires_reply, sender, q, from, to, cursor, limit | list of Email from every mailbox, incoming mail only. `requires_reply=true` leaves out mail the owner has answered. |
 | `GET /gmail/emails/{email_id}` **added** | none | Email with body_text |
 | `PATCH /gmail/emails/{email_id}` **added** | priority, or null to go back to the model's | 200 Email with body_text. Changes it in Jarvis only, never in the mailbox. An owner's choice is never changed by Jarvis. |
+| `POST /gmail/emails/{email_id}/draft` **added** | wish (optional, up to 500 characters) | 202 Email with body_text and `draft`. The worker writes a reply for the owner to copy. A new request takes the place of the last one. 409 for spam. 20 a minute, together with questions. |
 | `GET /gmail/summaries` | priority, date (in the owner's timezone), cursor, limit | list of Email that has been analysed |
 | `POST /gmail/sync` | none | 202 `{ "job_ids": ["..."] }`, one for each connected mailbox. Returns the running job if one exists. Also retries mail that is waiting for analysis. 409 if no mailbox can be read. |
 
@@ -64,6 +65,7 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
   "processing_status": "ANALYSED",
   "priority": "URGENT",
   "priority_set_by_owner": true,
+  "sender_rule": null,
   "analysis": {
     "priority": "IMPORTANT",
     "summary": "Project deployment discussion.",
@@ -76,7 +78,18 @@ As built. Base path `/api/v1`. FastAPI generates the OpenAPI document from the c
 }
 ```
 
-`processing_status` is `PENDING`, `ANALYSED` or `FAILED`. `priority` is the one that counts: the owner's choice, or else the model's, or null when there is neither. Filters, figures and briefings use it. `analysis.priority` is what the model said. When the owner calls a mail `SPAM`, `requires_reply` is false. `analysis` is null until it is `ANALYSED`. The text in it was written by a language model, so show it as plain text.
+`processing_status` is `PENDING`, `ANALYSED` or `FAILED`. `priority` is the one that counts: the owner's choice for the email, or else their rule for the sender (`sender_rule`), or else the model's, or null when there is none. Filters, figures and briefings use it. `analysis.priority` is what the model said. When the owner calls a mail `SPAM`, `requires_reply` is false. `analysis` is null until it is `ANALYSED`. The text in it was written by a language model, so show it as plain text.
+
+An Email with body_text also has `draft`, or null: `status` (`WAITING`, `READY`, `FAILED`), `text`, `wish`, `asked` (false while a draft that nobody asked for waits until the model has read all mail), `problem` and `updated_at`.
+
+## Sender rules and alerts (added)
+
+| Method and path | Input | Result |
+|---|---|---|
+| `GET /sender-rules` | none | the rules, the newest first: id, sender, priority, email_count |
+| `PUT /sender-rules` | address, priority | 200 with the rule. It covers stored mail at once. 404 if this address never wrote. Audited. |
+| `DELETE /sender-rules/{id}` | none | 204, audited |
+| `POST /alerts/take` | none | What to show as a notification now: kind (`URGENT`, `DEADLINE`), title, sender, due_at, email_id. Each is given out once, and only while it still matters. |
 
 ## Tasks
 
@@ -115,7 +128,7 @@ A time without an offset is read in the owner's timezone. Any status can change 
 | `DELETE /memory/{memory_id}` **added** | none | 204, audited |
 | `GET /contacts` **added** | q, limit | list of Contact, important ones first |
 | `PATCH /contacts/{contact_id}` **added** | name, importance, notes | 200 Contact. An importance set here is never changed by Jarvis. |
-| `GET /preferences` **added** | none | briefing_enabled, briefing_time, briefing_email, may_send (is there a permission?), keep_mail_days |
+| `GET /preferences` **added** | none | briefing_enabled, briefing_time, briefing_email, may_send (is there a permission?), draft_replies, keep_mail_days |
 | `PATCH /preferences` **added** | any of them except may_send | 200. `briefing_email: true` without the permission gives 409, and `false` deletes the permission. `keep_mail_days` is null, 90, 180 or 365. |
 
 The theme is kept in the browser.

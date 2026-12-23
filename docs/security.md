@@ -29,6 +29,9 @@ SQL injection is covered by using SQLAlchemy parameters everywhere. Cross-site r
 - Disconnecting Outlook or an IMAP mailbox deletes the secret here, but the permission or app password must be removed at the provider.
 - Text hidden with common HTML tricks and invisible characters is removed. Text in the same colour as its background is not detected.
 - An injected email can also make the assistant answer wrongly or propose a change that the owner did not ask for. The approval card shows exactly what would happen, so read it before saying yes. A task made from an email carries the email's words and links to it.
+- A reply draft can carry a hostile email's wording. The model that writes it sees no notes and no other mail, links are taken out, and the owner reads it before sending it.
+- A sender's address can be forged. A rule that makes a sender Important also lifts mail that only claims to be from them, so a rule is about attention, not trust.
+- Notifications show the sender and subject on the screen, also to others who can see it.
 - Mail bodies, summaries, notes and conversations are stored unencrypted in PostgreSQL. Mail tokens and passwords are encrypted. Backups are encrypted. On a server, the provider's disk encryption covers the rest.
 - Rate limits are counted in memory per API process, and behind Docker all local requests share one address.
 - There is no second login factor yet. It must come before the first public start.
@@ -42,6 +45,8 @@ SQL injection is covered by using SQLAlchemy parameters everywhere. Cross-site r
 | Reading, summarising, extracting tasks | Automatic |
 | Creating or editing a task in the dashboard | The click is the approval |
 | Any write proposed by the assistant chat | Approval card each time |
+| Writing a reply draft | Automatic, can be turned off in Settings. It is text to copy. Nothing can send it. |
+| Showing a notification | Off until the owner turns it on in the browser |
 | Showing the daily briefing in Jarvis | Automatic, can be turned off in Settings |
 | Emailing the briefing to the owner's own address | A standing approval: off until the owner turns it on and allows it at Google, ends when they turn it off, and both are audited. |
 | Sending anything to anyone else | Not possible. There is no code for it. |

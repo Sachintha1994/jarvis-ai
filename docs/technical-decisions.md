@@ -28,12 +28,14 @@ What was decided, why, and where the project differs from [the plan](../JARVIS_A
 - **Memory holds only what the owner wrote or approved.** Otherwise a stranger could plant a "fact" in an email.
 - **Sending has its own permission.** The read permission cannot send. When the owner turns on the briefing by email, Google asks for `gmail.send`, and that token is stored apart from the other and deleted when it is turned off. The code can send only to the owner's own address.
 - **Each sign-in at Google or Microsoft has its own row** (2026-12-23). Before, a double click or a second window ended the first sign-in, and loading the return page again showed "expired or already used" instead of what had happened. Now the first answer is repeated, for about a day.
+- **Reply drafts are text to copy** (2026-12-23). They are not put into the mailbox, because that needs a permission to write there. Nobody has to wait for them: they are written last, or first when the owner asks.
 - **What may have left is not sent again.** Gmail has no key that would recognise a repeat. A refused connection or a "try later" is tried again up to 8 times. A timeout after sending is recorded as `UNCERTAIN`, because the briefing is in Jarvis anyway.
 - **The figures of a briefing come from SQL.** The model adds words. Without it, the briefing is plain but complete, and the email waits for the words for at most an hour.
 
 ## Data
 
 - **The owner's priority for an email is stored beside the model's, not over it** (2026-12-23). So reading the mail again cannot undo it, the owner can go back, and mail that the model has not read can have one. It changes nothing in the mailbox, tasks already made from the mail, or briefings already written.
+- **A rule for a sender is stored on the address and applied when mail is read from the database** (2026-12-23). So stored mail follows at once, and removing the rule brings back what the model said. It covers one address, not a whole domain, because a domain can be shared by strangers. It also wins over the model's `SPAM`, because "always" was the owner's word.
 - **Mail is kept until the owner sets a limit**, because deleting needs their decision. With a limit, emails, summaries and briefings go. Tasks stay, without the link to the email. The mailbox itself is never changed.
 - **Outgoing mail is stored without its text**, only to know what was answered and who matters.
 - **LangGraph's tables are in their own schema**, made by its own setup command. State holds IDs, not text, and is deleted when a run ends.
@@ -44,6 +46,7 @@ What was decided, why, and where the project differs from [the plan](../JARVIS_A
 - **The owner's palette** (2026-12-23): steel C9D0D6, slate 6F7780, lime C7FF2E, black 0A0A0A, ivory F7F7F1. The other shades lie between them, in `index.css`. Lime is the primary colour: the main button, where you are, and what waits for you, always with black on it, because lime text on a light page cannot be read. Red is the one colour from outside, only for urgent, overdue and failed.
 - **Colour never stands alone.** An icon or a word always goes with it.
 - **TASA Orbiter, served by Jarvis itself.** The owner chose the look from a picture. Of 55 free fonts compared with it, this one (OFL) has the closest letters. The name of the font in the picture is not known. The page loads nothing from another site. It has no Sinhala letters, so those come from the system font.
+- **Notifications come from the open page** (2026-12-23), which asks Jarvis once a minute. Reaching a closed browser would need the push service of Google, Microsoft or Mozilla. The server hands out each alert once, so several tabs do not repeat it.
 - **No icon package.** The icons are in `icons.tsx`.
 - **On a phone the daily screens are in a bar at the bottom**, within reach of the thumb. The others are behind "More".
 

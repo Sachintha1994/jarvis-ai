@@ -296,7 +296,7 @@ From `backend/`, with the virtual environment active and the Compose database ru
 
 - All tests: `pytest`. Without a database: `pytest -m "not integration"`
 - Checks: `ruff check . && ruff format --check . && mypy`
-- New migration: `alembic revision --autogenerate --rev-id 0010 -m "short description"`, then read
+- New migration: `alembic revision --autogenerate --rev-id 0013 -m "short description"`, then read
   and correct it
 - Apply migrations: `alembic upgrade head`, then `python -m app.cli setup-checkpointer`
 - Add a dependency: edit `requirements.in`, then `uv pip compile --generate-hashes --universal
@@ -327,6 +327,10 @@ The build goes to `backend/app/web` and is committed, so rebuild and commit it w
 - `app/services/briefings.py`: the figures of the briefing come from SQL. `app/agents/briefing/`
   only adds words. `app/services/delivery.py` emails it, through
   `app/integrations/gmail/sender.py`, the only code that can send anything.
+- `app/services/drafts.py` and `app/agents/reply/`: reply drafts, which the owner copies and nothing sends.
+- `app/services/sender_rules.py`: rules for senders, stored on `email_addresses`. The priority that
+  counts is `EmailRow.priority`, or `final_priority` in SQL, never the summary's.
+- `app/services/alerts.py`: what to show as a notification. `frontend/src/notifications.ts` shows it.
 - `app/services/tasks.py`: tasks from mail are added once per action item, by `dedupe_key`.
 - `app/services/retention.py`: deletes old mail when the owner chose a limit.
 - `app/operations.py`: checks on a server. `infrastructure/`: web server, backups, deploy scripts.
