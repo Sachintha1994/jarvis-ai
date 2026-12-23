@@ -26,6 +26,15 @@ export function shortDate(value: string): string {
   return format(moment, { day: "numeric", month: "short" });
 }
 
+/** "Today", "Yesterday", or "Friday 18 December": the heading above a day's mail. */
+export function dayOf(value: string): string {
+  const moment = new Date(value);
+  const now = new Date();
+  if (dayKey(moment) === dayKey(now)) return "Today";
+  if (dayKey(moment) === dayKey(new Date(now.getTime() - 86_400_000))) return "Yesterday";
+  return format(moment, { weekday: "long", day: "numeric", month: "long" });
+}
+
 export function fullDate(value: string): string {
   const moment = new Date(value);
   return `${format(moment, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${time(value)}`;

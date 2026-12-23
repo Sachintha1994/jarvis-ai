@@ -1,9 +1,10 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { api } from "../api";
+import { api, type Email } from "../api";
+import { dayOf } from "../format";
 import { emailsLink, useRoute } from "../route";
-import { Button, EmailRow, EmptyCard, Heading, Problem, Skeleton, Tabs } from "../ui";
+import { Button, EmailRow, EmptyCard, Heading, LINK, Problem, SearchField, Skeleton, Tabs } from "../ui";
 
 const FILTERS: { key: string; label: string; params: Record<string, string> }[] = [
   { key: "", label: "All", params: {} },
@@ -40,6 +41,7 @@ export function EmailList() {
       </Heading>
       {mailboxes.length > 1 && (
         <Tabs
+          scope
           label="Mailbox"
           items={[{ id: "", address: "All mailboxes" }, ...mailboxes].map(({ id, address }) => ({
             text: address,
@@ -55,7 +57,7 @@ export function EmailList() {
       {sender && (
         <p className="text-muted">
           From {sender}.{" "}
-          <a href={emailsLink({ show, q, mailbox })} className="font-medium text-accent hover:underline">
+          <a href={emailsLink({ show, q, mailbox })} className={LINK}>
             Show every sender
           </a>
         </p>
@@ -63,16 +65,23 @@ export function EmailList() {
       {emails.error && <Problem error={emails.error} retry={() => void emails.refetch()} />}
       {emails.isPending && <Skeleton rows={6} />}
       {emails.data && items.length === 0 && (
-        <EmptyCard>
+        <EmptyCard icon="mail">
           {q || sender || mailbox || chosen.key ? "No email matches this." : "No mail yet. New mail is fetched every 10 minutes."}
         </EmptyCard>
       )}
       {items.length > 0 && (
-        <ul className={`overflow-hidden rounded-xl border border-line bg-surface ${emails.isPlaceholderData ? "opacity-60" : ""}`}>
-          {items.map((email) => (
-            <EmailRow key={email.id} email={email} mailbox={mailboxes.length > 1 && !mailbox} />
+        <div className={`space-y-5 transition-opacity ${emails.isPlaceholderData ? "opacity-60" : ""}`}>
+          {byDay(items).map(([day, mail]) => (
+            <section key={day}>
+              <h2 className="mb-2 font-medium text-muted">{day}</h2>
+              <ul className="overflow-hidden rounded-xl border border-line bg-surface">
+                {mail.map((email) => (
+                  <EmailRow key={email.id} email={email} mailbox={mailboxes.length > 1 && !mailbox} clock />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {emails.hasNextPage && (
         <div className="text-center">
@@ -83,6 +92,16 @@ export function EmailList() {
       )}
     </div>
   );
+}
+
+/** The list is already in the order of time. */
+function byDay(items: Email[]): [string, Email[]][] {
+  const days = new Map<string, Email[]>();
+  for (const email of items) {
+    const day = dayOf(email.received_at);
+    days.set(day, [...(days.get(day) ?? []), email]);
+  }
+  return [...days];
 }
 
 /** Searches shortly after the typing stops. */
@@ -96,15 +115,5 @@ function Search({ q, show, sender, mailbox }: Record<"q" | "show" | "sender" | "
     }, 400);
     return () => clearTimeout(timer);
   }, [text, q, show, sender, mailbox]);
-  return (
-    <input
-      type="search"
-      aria-label="Search subject and text"
-      placeholder="Search subject and text"
-      maxLength={200}
-      value={text}
-      onChange={(event) => setText(event.target.value)}
-      className="w-full rounded-lg border border-line bg-surface px-3 py-2 sm:w-72"
-    />
-  );
+  return <SearchField label="Search subject and text" value={text} onChange={setText} />;
 }

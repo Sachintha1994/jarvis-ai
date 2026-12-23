@@ -1,56 +1,73 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { ALLOW_SENDING, api, type Delivery, type Preferences, type User } from "../api";
 import { time, weekday } from "../format";
 import { applyTheme, savedTheme, type Theme } from "../theme";
-import { ConfirmButton, FIELD, Heading, Panel, Problem, Skeleton, TextButton } from "../ui";
+import { buttonClass, ConfirmButton, FIELD, Heading, LINK, Problem, Skeleton, TextButton } from "../ui";
 
 const THEMES: Record<Theme, string> = { system: "Same as this computer", light: "Light", dark: "Dark" };
 
 export function Settings({ user }: { user: User }) {
   const [theme, setTheme] = useState(savedTheme);
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-4xl space-y-6">
       <Heading title="Settings" />
-      <Panel title="Daily briefing">
-        <BriefingSettings />
-      </Panel>
-      <Panel title="Briefing by email">
-        <EmailSettings />
-      </Panel>
-      <Panel title="Stored mail">
-        <StoredMail />
-      </Panel>
-      <Panel title="Colours">
-        <fieldset className="flex flex-wrap gap-x-6 gap-y-2 px-5 pb-5">
-          <legend className="sr-only">Colours</legend>
-          {(Object.keys(THEMES) as Theme[]).map((value) => (
-            <label key={value} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="theme"
-                checked={theme === value}
-                onChange={() => {
-                  setTheme(value);
-                  applyTheme(value);
-                }}
-                className="size-4 accent-accent"
-              />
-              {THEMES[value]}
-            </label>
-          ))}
-        </fieldset>
-      </Panel>
-      <Panel title="Account">
-        <dl className="grid gap-x-6 gap-y-2 px-5 pb-5 sm:grid-cols-[8rem_1fr]">
-          <dt className="text-muted">Login</dt>
-          <dd className="wrap-anywhere">{user.email}</dd>
-          <dt className="text-muted">Timezone</dt>
-          <dd>{user.timezone}</dd>
-        </dl>
-      </Panel>
+      <div className="divide-y divide-line rounded-xl border border-line bg-surface">
+        <Section title="Daily briefing" note="A short summary of your mail and tasks.">
+          <BriefingSettings />
+        </Section>
+        <Section title="Briefing by email" note="The same briefing in your inbox.">
+          <EmailSettings />
+        </Section>
+        <Section title="Stored mail" note="How long Jarvis keeps its own copy.">
+          <StoredMail />
+        </Section>
+        <Section title="Colours" note="Kept in this browser.">
+          <fieldset className="grid gap-3 sm:grid-cols-3">
+            <legend className="sr-only">Colours</legend>
+            {(Object.keys(THEMES) as Theme[]).map((value) => (
+              <label
+                key={value}
+                className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors ${theme === value ? "border-accent bg-accent-soft font-medium" : "border-edge hover:bg-sunken"}`}
+              >
+                <input
+                  type="radio"
+                  name="theme"
+                  checked={theme === value}
+                  onChange={() => {
+                    setTheme(value);
+                    applyTheme(value);
+                  }}
+                  className="size-4 shrink-0 accent-accent"
+                />
+                {THEMES[value]}
+              </label>
+            ))}
+          </fieldset>
+        </Section>
+        <Section title="Account">
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted">Login</dt>
+            <dd className="wrap-anywhere">{user.email}</dd>
+            <dt className="text-muted">Timezone</dt>
+            <dd>{user.timezone}</dd>
+          </dl>
+        </Section>
+      </div>
     </div>
+  );
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-8 gap-y-4 p-5 sm:p-6 md:grid-cols-[14rem_1fr]">
+      <div>
+        <h2 className="text-base font-semibold">{title}</h2>
+        {note && <p className="text-muted">{note}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
   );
 }
 
@@ -64,8 +81,6 @@ function usePreferences() {
   return { saved, change };
 }
 
-const GO = "inline-block rounded-lg bg-brand px-4 py-2 font-medium text-brand-ink ring-1 ring-white/20";
-
 function EmailSettings() {
   const { saved, change } = usePreferences();
   const integrations = useQuery({ queryKey: ["integrations"], queryFn: api.integrations });
@@ -77,7 +92,7 @@ function EmailSettings() {
   const { main_address, mailboxes } = integrations.data;
   const on = briefing_email && may_send;
   return (
-    <div className="space-y-4 px-5 pb-5">
+    <div className="space-y-4">
       {on ? (
         <>
           <p className="wrap-anywhere">
@@ -91,7 +106,7 @@ function EmailSettings() {
       ) : !mailboxes.some(({ provider, address }) => provider === "GMAIL" && address === main_address) ? (
         <p>
           Off.{" "}
-          <a href="#/integrations" className="font-medium text-accent hover:underline">
+          <a href="#/integrations" className={LINK}>
             Connect Gmail
           </a>{" "}
           first.
@@ -102,7 +117,7 @@ function EmailSettings() {
             {briefing_email ? "Google no longer allows it. Give the permission again to go on." : "Off."} Google asks you for one more permission, to send
             email from {main_address}. Jarvis uses it only for this briefing, only to that address, and today's goes out within a few minutes.
           </p>
-          <a href={ALLOW_SENDING} className={GO}>
+          <a href={ALLOW_SENDING} className={buttonClass(true)}>
             {briefing_email ? "Give the permission again" : "Turn it on at Google"}
           </a>
         </>
@@ -144,7 +159,7 @@ function StoredMail() {
   if (!saved.data) return <Skeleton rows={1} />;
   const { keep_mail_days: now } = saved.data;
   return (
-    <div className="space-y-4 px-5 pb-5">
+    <div className="space-y-4">
       <p>
         {now ? `Jarvis deletes its copy of mail older than ${LIMITS[now]}.` : "Jarvis keeps its copy of your mail until you choose a limit."} Your real mailbox is
         never changed.
@@ -193,15 +208,16 @@ function BriefingSettings() {
   if (!saved.data) return <Skeleton rows={1} />;
   const { briefing_enabled, briefing_time } = saved.data;
   return (
-    <div className="space-y-4 px-5 pb-5">
-      <label className="flex items-center gap-3">
+    <div className="space-y-4">
+      <label className="flex min-h-10 cursor-pointer items-center justify-between gap-4 font-medium">
+        Write a briefing every day
         <input
           type="checkbox"
+          role="switch"
           checked={briefing_enabled}
           onChange={() => change.mutate({ briefing_enabled: !briefing_enabled })}
-          className="size-5 accent-accent"
+          className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-edge transition-colors before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-5"
         />
-        Write a briefing every day
       </label>
       <label className="block w-40">
         <span className="font-medium">Time</span>

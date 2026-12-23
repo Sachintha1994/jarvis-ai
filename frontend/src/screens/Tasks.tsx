@@ -4,7 +4,7 @@ import { useState, type SubmitEvent } from "react";
 import { api, type Task, type TaskChanges, type TaskPriority } from "../api";
 import { deadline, fieldValues, plural, shortDate } from "../format";
 import { useRoute } from "../route";
-import { Button, ConfirmButton, EmptyCard, FIELD, Heading, Panel, Problem, Skeleton, Tabs, TextButton } from "../ui";
+import { Button, ConfirmButton, EmptyCard, FIELD, Heading, IconButton, LINK, Problem, Skeleton, Tabs, Tag } from "../ui";
 
 export function useTaskChange() {
   const queries = useQueryClient();
@@ -36,7 +36,7 @@ export function Tasks() {
     <div className="space-y-5">
       <Heading title="Tasks">
         {!adding && (
-          <Button main onClick={() => setAdding(true)}>
+          <Button main icon="plus" onClick={() => setAdding(true)}>
             New task
           </Button>
         )}
@@ -52,20 +52,24 @@ export function Tasks() {
       {tasks.error && <Problem error={tasks.error} retry={() => void tasks.refetch()} />}
       {tasks.isPending && <Skeleton rows={4} />}
       {tasks.data && items.length === 0 && (
-        <EmptyCard>
+        <EmptyCard icon="tasks">
           {done ? "Nothing is finished yet." : "Nothing to do. Tasks that the AI finds in your mail appear here by themselves."}
         </EmptyCard>
       )}
       {groups.map(
         ([title, rows]) =>
           rows.length > 0 && (
-            <Panel key={title} title={title} link={<span className="text-sm text-muted">{plural(rows.length, "task")}</span>}>
-              <ul className="overflow-hidden rounded-b-xl">
+            <section key={title}>
+              <div className="mb-2 flex items-baseline justify-between gap-4">
+                <h2 className={`font-medium ${title === "Overdue" ? "text-urgent" : "text-muted"}`}>{title}</h2>
+                <span className="text-sm text-muted">{plural(rows.length, "task")}</span>
+              </div>
+              <ul className="overflow-hidden rounded-xl border border-line bg-surface">
                 {rows.map((task) => (
                   <TaskRow key={task.id} task={task} overdue={title === "Overdue"} />
                 ))}
               </ul>
-            </Panel>
+            </section>
           ),
       )}
     </div>
@@ -87,29 +91,34 @@ export function TaskRow({ task, overdue = false }: { task: Task; overdue?: boole
     );
   }
   return (
-    <li className="flex gap-3 border-t border-line px-5 py-3 first:border-t-0">
+    <li className="flex flex-wrap gap-x-3 border-t border-line py-2 pr-2 pl-4 first:border-t-0 sm:pl-5">
       <input
         type="checkbox"
         checked={closed}
         disabled={change.isPending}
         onChange={() => change.mutate({ id: task.id, changes: { status: closed ? "PENDING" : "COMPLETED" } })}
         aria-label={closed ? `Reopen: ${task.title}` : `Finish: ${task.title}`}
-        className="mt-1 size-5 shrink-0 accent-accent"
+        className="mt-2.5 size-5 shrink-0 accent-accent"
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40 py-2">
         <p className={`break-words ${closed ? "text-muted line-through" : "font-medium"}`}>{task.title}</p>
         {task.notes && <p className="break-words whitespace-pre-wrap text-muted">{task.notes}</p>}
-        <p className="flex flex-wrap gap-x-4 text-sm text-muted">
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           {task.due_at && (
             <span className={overdue ? "font-medium text-urgent" : ""}>
               {overdue ? "Was due" : "Due"} {deadline(task.due_at)}
             </span>
           )}
-          {!closed && task.priority !== "MEDIUM" && <span>{PRIORITY[task.priority]} priority</span>}
+          {!closed && task.priority === "HIGH" && (
+            <Tag tone="important" icon="flag">
+              High priority
+            </Tag>
+          )}
+          {!closed && task.priority === "LOW" && <span>Low priority</span>}
           {task.remind_at && <span>Reminder {deadline(task.remind_at)}</span>}
           {task.completed_at && <span>Finished {shortDate(task.completed_at)}</span>}
           {task.source_email_id ? (
-            <a href={`#/emails/${task.source_email_id}`} className="text-accent hover:underline">
+            <a href={`#/emails/${task.source_email_id}`} className={LINK}>
               {SOURCE.EMAIL}
             </a>
           ) : (
@@ -122,10 +131,10 @@ export function TaskRow({ task, overdue = false }: { task: Task; overdue?: boole
           </p>
         )}
       </div>
-      <div className="flex shrink-0 flex-col items-end sm:flex-row sm:items-start sm:gap-4">
-        {!closed && <TextButton onClick={() => setEditing(true)}>Edit</TextButton>}
-        <ConfirmButton question="Delete it?" onConfirm={() => change.mutate({ id: task.id, changes: null })}>
-          Delete
+      <div className="ml-auto flex shrink-0 items-start">
+        {!closed && <IconButton icon="edit" label={`Edit: ${task.title}`} onClick={() => setEditing(true)} />}
+        <ConfirmButton icon="trash" question="Delete it?" onConfirm={() => change.mutate({ id: task.id, changes: null })}>
+          {`Delete: ${task.title}`}
         </ConfirmButton>
       </div>
     </li>
@@ -165,12 +174,12 @@ function TaskForm({ task, close }: { task?: Task; close: () => void }) {
         <input name="title" required maxLength={300} defaultValue={task?.title} autoFocus className={`mt-1 ${FIELD}`} />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
-        <fieldset className="flex gap-2">
-          <label className="min-w-0 flex-1">
+        <fieldset className="flex min-w-0 flex-wrap gap-2">
+          <label className="min-w-0 flex-1 basis-32">
             <span className="font-medium">Due date</span>
             <input name="due" type="date" defaultValue={due.date} className={`mt-1 ${FIELD}`} />
           </label>
-          <label className="min-w-0 flex-1">
+          <label className="min-w-0 flex-1 basis-32">
             <span className="font-medium">Time</span>
             <input name="due_time" type="time" defaultValue={due.time === "23:59" ? "" : due.time} className={`mt-1 ${FIELD}`} />
           </label>

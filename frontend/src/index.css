@@ -3,19 +3,25 @@
 /* Follows the computer unless the owner chose a theme in Settings */
 :root {
   color-scheme: light dark;
-  --plane: light-dark(#f4f6f5, #0d1312);
-  --surface: light-dark(#ffffff, #151d1b);
-  --sunken: light-dark(#eaeeec, #1f2927);
-  --ink: light-dark(#17211f, #e9efed);
-  --muted: light-dark(#5a6764, #9aa8a4);
-  --line: light-dark(#dbe1df, #2a3633);
-  --brand: light-dark(#12433d, #0a2623);
+  --plane: light-dark(#f3f6f5, #0c1211);
+  --surface: light-dark(#ffffff, #141c1a);
+  --sunken: light-dark(#ebf0ee, #1e2826);
+  --ink: light-dark(#14201d, #e8efec);
+  --muted: light-dark(#55635f, #9daba7);
+  --line: light-dark(#dde4e1, #283431);
+  /* The edge of something to type in or choose, which has to stand out more than a divider */
+  --edge: light-dark(#84928e, #667672);
+  --brand: light-dark(#12433d, #0b2925);
   --brand-ink: #ffffff;
+  /* The main button. In the dark theme the brand colour would sink into the page. */
+  --action: light-dark(#12433d, #1c7365);
   --accent: light-dark(#0b6b5f, #5cc4b2);
-  --bar: light-dark(#17806f, #2f9e8b);
-  --urgent: light-dark(#c4312f, #ff8a84);
-  --important: light-dark(#96610a, #eebb5b);
-  --notice: light-dark(#fdf3dc, #2d2615);
+  --accent-soft: light-dark(#e1f1ee, #16312c);
+  --bar: light-dark(#a9cfc7, #2b5d54);
+  --urgent: light-dark(#b42826, #ff918b);
+  --urgent-soft: light-dark(#fdeae8, #3a1d1c);
+  --important: light-dark(#855207, #eebb5b);
+  --important-soft: light-dark(#fcf0d9, #33280f);
 }
 
 :root[data-theme="light"] {
@@ -33,20 +39,29 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
+  --color-action: var(--action);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-bar: var(--bar);
   --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
   --color-important: var(--important);
-  --color-notice: var(--notice);
-  --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans Sinhala", "Iskoola Pota", sans-serif;
+  --color-important-soft: var(--important-soft);
+  --font-sans: "Segoe UI Variable Text", system-ui, -apple-system, "Segoe UI", "Noto Sans Sinhala", "Iskoola Pota", sans-serif;
 }
 
 @layer base {
   body {
     background: var(--plane);
     color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  h1 {
+    letter-spacing: -0.015em;
   }
   :focus-visible {
     outline: 2px solid var(--accent);

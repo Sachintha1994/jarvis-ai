@@ -33,7 +33,7 @@ export function AddMailbox({ data, onDone }: { data: Integrations; onDone: () =>
           {(Object.keys(KINDS) as Kind[]).map((key) => (
             <label
               key={key}
-              className={`flex cursor-pointer gap-3 rounded-lg border px-4 py-3 ${kind === key ? "border-accent bg-sunken" : "border-line hover:bg-sunken"}`}
+              className={`flex cursor-pointer gap-3 rounded-lg border px-4 py-3 ${kind === key ? "border-accent bg-accent-soft" : "border-edge hover:bg-sunken"}`}
             >
               <input type="radio" name="kind" checked={kind === key} onChange={() => setKind(key)} className="mt-1 size-4 shrink-0 accent-accent" />
               <span>
@@ -91,7 +91,7 @@ function Form({ add, make, button, children }: { add: ReturnType<typeof useAdd>;
           {add.error.message}
         </p>
       )}
-      <Button type="submit" main disabled={add.isPending}>
+      <Button type="submit" main busy={add.isPending} disabled={add.isPending}>
         {add.isPending ? "Checking" : button}
       </Button>
     </form>
