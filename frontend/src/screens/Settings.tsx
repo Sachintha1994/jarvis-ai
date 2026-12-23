@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { ALLOW_SENDING, api, type Delivery, type Preferences, type User } from "../api";
-import { time, weekday } from "../format";
+import { ALLOW_SENDING, api, type Delivery, type Preferences, type Priority, type User } from "../api";
+import { plural, time, weekday } from "../format";
+import { notificationState, showTest, turnOff, turnOn } from "../notifications";
+import { emailsLink } from "../route";
 import { applyTheme, savedTheme, type Theme } from "../theme";
-import { buttonClass, ConfirmButton, FIELD, Heading, LINK, Problem, Skeleton, TextButton } from "../ui";
+import { buttonClass, ConfirmButton, FIELD, Heading, LINK, PRIORITIES, Problem, Skeleton, Switch, TextButton } from "../ui";
 
 const THEMES: Record<Theme, string> = { system: "Same as this computer", light: "Light", dark: "Dark" };
 
@@ -14,6 +16,15 @@ export function Settings({ user }: { user: User }) {
     <div className="max-w-4xl space-y-6">
       <Heading title="Settings" />
       <div className="divide-y divide-line rounded-2xl border border-line bg-surface">
+        <Section title="Notifications" note="On this computer, in this browser.">
+          <NotificationSettings />
+        </Section>
+        <Section title="Sender rules" note="The same priority for all mail from someone.">
+          <SenderRules />
+        </Section>
+        <Section title="Reply drafts" note="Answers for you to check and copy.">
+          <DraftSettings />
+        </Section>
         <Section title="Daily briefing" note="A short summary of your mail and tasks.">
           <BriefingSettings />
         </Section>
@@ -61,7 +72,7 @@ export function Settings({ user }: { user: User }) {
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-8 gap-y-4 p-5 sm:p-6 md:grid-cols-[14rem_1fr]">
+    <section className="grid gap-x-8 gap-y-4 p-5 sm:p-6 lg:grid-cols-[14rem_1fr]">
       <div>
         <h2 className="text-base font-semibold">{title}</h2>
         {note && <p className="text-muted">{note}</p>}
@@ -79,6 +90,118 @@ function usePreferences() {
     onSuccess: (data) => queries.setQueryData(["preferences"], data),
   });
   return { saved, change };
+}
+
+function NotificationSettings() {
+  const [state, setState] = useState(notificationState);
+  if (state === "unsupported") return <p>This browser cannot show notifications.</p>;
+  if (state === "blocked") {
+    return (
+      <p>
+        Your browser blocks notifications from Jarvis. Click the icon at the left of the address bar, allow notifications, and load this page again.
+      </p>
+    );
+  }
+  const on = state === "on";
+  return (
+    <div className="space-y-3">
+      <Switch
+        checked={on}
+        onChange={() => {
+          if (on) setState(turnOff());
+          else void turnOn().then(setState);
+        }}
+      >
+        Show new urgent email and close deadlines
+      </Switch>
+      <p>
+        {on
+          ? "Keep Jarvis open in a tab. It may be in the background or minimised, but when it is closed nothing can be shown."
+          : "Your browser asks you to allow it."}{" "}
+        A deadline is shown 2 hours before, or at 9:00 when it has no time. What is due before 11:00 is shown the evening before.
+      </p>
+      {on && <TextButton onClick={showTest}>Show a test</TextButton>}
+    </div>
+  );
+}
+
+function SenderRules() {
+  const queries = useQueryClient();
+  const rules = useQuery({ queryKey: ["sender-rules"], queryFn: api.senderRules });
+  // Every list and figure can change with a rule
+  const settled = { onSuccess: () => queries.invalidateQueries() };
+  const change = useMutation({ mutationFn: ({ address, priority }: { address: string; priority: Priority }) => api.setSenderRule(address, priority), ...settled });
+  const remove = useMutation({ mutationFn: api.removeSenderRule, ...settled });
+  if (rules.error) return <Problem error={rules.error} retry={() => void rules.refetch()} />;
+  if (!rules.data) return <Skeleton rows={1} />;
+  const error = change.error ?? remove.error;
+  return (
+    <div className="space-y-4">
+      {rules.data.items.length === 0 ? (
+        <p>None yet. Open an email, choose its priority, and Jarvis offers to do the same for all mail from that sender.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rules.data.items.map(({ id, sender, priority, email_count }) => (
+            <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="font-medium wrap-anywhere">{sender.name || sender.address}</p>
+                <p className="text-sm text-muted wrap-anywhere">
+                  {sender.address},{" "}
+                  <a href={emailsLink({ sender: sender.address })} className={LINK}>
+                    {plural(email_count, "email")}
+                  </a>
+                </p>
+              </div>
+              <div className="w-36">
+                <select
+                  aria-label={`Priority of mail from ${sender.address}`}
+                  value={priority}
+                  disabled={change.isPending}
+                  onChange={(event) => change.mutate({ address: sender.address, priority: event.target.value as Priority })}
+                  className={FIELD}
+                >
+                  {(Object.keys(PRIORITIES) as Priority[]).map((value) => (
+                    <option key={value} value={value}>
+                      {PRIORITIES[value].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <TextButton disabled={remove.isPending} onClick={() => remove.mutate(id)}>
+                Remove<span className="sr-only"> the rule for {sender.address}</span>
+              </TextButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && (
+        <p role="alert" className="text-urgent">
+          {error.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function DraftSettings() {
+  const { saved, change } = usePreferences();
+  if (saved.error) return <Problem error={saved.error} retry={() => void saved.refetch()} />;
+  if (!saved.data) return <Skeleton rows={1} />;
+  const { draft_replies } = saved.data;
+  return (
+    <div className="space-y-3">
+      <Switch checked={draft_replies} onChange={() => change.mutate({ draft_replies: !draft_replies })}>
+        Write drafts by itself
+      </Switch>
+      <p>
+        {draft_replies
+          ? "For new email that needs a reply, after the AI has read all other mail."
+          : "Only when you ask for one, on the page of an email."}{" "}
+        Jarvis never sends them.
+      </p>
+      {change.error && <p role="alert">{change.error.message}</p>}
+    </div>
+  );
 }
 
 function EmailSettings() {
@@ -209,16 +332,9 @@ function BriefingSettings() {
   const { briefing_enabled, briefing_time } = saved.data;
   return (
     <div className="space-y-4">
-      <label className="flex min-h-10 cursor-pointer items-center justify-between gap-4 font-medium">
+      <Switch checked={briefing_enabled} onChange={() => change.mutate({ briefing_enabled: !briefing_enabled })}>
         Write a briefing every day
-        <input
-          type="checkbox"
-          role="switch"
-          checked={briefing_enabled}
-          onChange={() => change.mutate({ briefing_enabled: !briefing_enabled })}
-          className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-edge transition-colors before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition checked:bg-accent checked:before:bg-knob checked:before:translate-x-5"
-        />
-      </label>
+      </Switch>
       <label className="block w-40">
         <span className="font-medium">Time</span>
         <input

@@ -32,6 +32,8 @@ class PreferencesResponse(BaseModel):
     briefing_email: bool
     # The owner gave the permission at Google. Without it nothing can be sent.
     may_send: bool
+    # Write a reply draft for new mail that needs one, without being asked
+    draft_replies: bool
     keep_mail_days: int | None
 
 
@@ -41,5 +43,6 @@ class PreferencesUpdate(BaseModel):
     briefing_enabled: bool = True
     briefing_time: time = time(7)
     briefing_email: bool = False
+    draft_replies: bool = True
     # Older mail is deleted from Jarvis, not from the mailbox
     keep_mail_days: Literal[90, 180, 365] | None = None

@@ -19,6 +19,8 @@ class User(RecordMixin, Base):
     briefing_enabled: Mapped[bool] = mapped_column(Boolean, server_default=true())
     # To the owner's own Gmail, and only after they allowed it at Google
     briefing_email: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    # Without being asked, for new mail that needs a reply
+    draft_replies: Mapped[bool] = mapped_column(Boolean, server_default=true())
     # Older mail is deleted from Jarvis. Empty keeps everything.
     keep_mail_days: Mapped[int | None] = mapped_column(Integer)
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=true())

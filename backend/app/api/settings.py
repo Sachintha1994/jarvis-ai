@@ -65,5 +65,6 @@ def _preferences(owner: User, *, may_send: bool) -> PreferencesResponse:
         briefing_time=owner.briefing_time,
         briefing_email=owner.briefing_email,
         may_send=may_send,
+        draft_replies=owner.draft_replies,
         keep_mail_days=owner.keep_mail_days,
     )

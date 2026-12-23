@@ -76,6 +76,23 @@ export function IconButton({ icon, label, onClick }: { icon: IconName; label: st
   );
 }
 
+/** Something that is on or off, with its name in front */
+export function Switch({ children, checked, onChange, disabled }: { children: ReactNode; checked: boolean; onChange: () => void; disabled?: boolean }) {
+  return (
+    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-4 font-medium">
+      {children}
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-edge transition-colors before:absolute before:top-1 before:left-1 before:size-4 before:rounded-full before:bg-white before:transition checked:bg-accent checked:before:bg-knob checked:before:translate-x-5 disabled:opacity-60"
+      />
+    </label>
+  );
+}
+
 /** Asks once more, on the page itself, before something is gone. */
 export function ConfirmButton({ children, question, onConfirm, icon }: { children: string; question: string; onConfirm: () => void; icon?: IconName }) {
   const [asking, setAsking] = useState(false);

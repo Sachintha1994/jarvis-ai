@@ -4,9 +4,10 @@ from datetime import date
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import AwareDatetime
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     CurrentSessionDep,
@@ -14,12 +15,21 @@ from app.api.dependencies import (
     MailboxesDep,
     MailSyncDep,
     SessionDep,
+    limit_questions,
 )
 from app.core.errors import AppError
 from app.models import Priority, Provider
-from app.repositories.emails import EmailFilter
-from app.schemas.email import EmailDetail, EmailPage, EmailResponse, EmailUpdate, SyncResponse
+from app.repositories.emails import EmailFilter, EmailRow
+from app.schemas.email import (
+    DraftRequest,
+    EmailDetail,
+    EmailPage,
+    EmailResponse,
+    EmailUpdate,
+    SyncResponse,
+)
 from app.services.auth import CurrentSession
+from app.services.drafts import DraftService
 from app.services.emails import EmailService
 from app.services.mailboxes import Mailboxes
 
@@ -134,16 +144,33 @@ async def list_emails(
 async def get_email(
     email_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
 ) -> EmailDetail:
-    return EmailDetail.from_row(await EmailService(session).get(email_id, user_id))
+    return await _detail(session, user_id, await EmailService(session).get(email_id, user_id))
 
 
 @router.patch("/emails/{email_id}", summary="Set the priority of an email in Jarvis")
 async def update_email(
     email_id: uuid.UUID, body: EmailUpdate, session: SessionDep, user_id: CurrentUserId
 ) -> EmailDetail:
-    return EmailDetail.from_row(
-        await EmailService(session).set_priority(email_id, user_id, body.priority)
-    )
+    row = await EmailService(session).set_priority(email_id, user_id, body.priority)
+    return await _detail(session, user_id, row)
+
+
+@router.post(
+    "/emails/{email_id}/draft",
+    status_code=HTTPStatus.ACCEPTED,
+    dependencies=[Depends(limit_questions)],
+    summary="Write a reply for the owner to copy. It appears in the email. Nothing is sent.",
+)
+async def draft_reply(
+    email_id: uuid.UUID, body: DraftRequest, session: SessionDep, user_id: CurrentUserId
+) -> EmailDetail:
+    row = await DraftService(session).request(email_id, user_id, body.wish or None)
+    return await _detail(session, user_id, row)
+
+
+async def _detail(session: AsyncSession, user_id: uuid.UUID, row: EmailRow) -> EmailDetail:
+    draft = await DraftService(session).get(row.email.id, user_id)
+    return EmailDetail.with_draft(row, draft)
 
 
 @router.get("/summaries", summary="Analysed mail, newest first")

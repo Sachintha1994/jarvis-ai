@@ -8,6 +8,9 @@ A personal assistant that reads your email, picks out what matters, tracks tasks
 
 - Summarises and prioritises email, and flags what needs a reply
 - Reads the mailboxes you add: Gmail, Outlook, Yahoo, company mail
+- Keeps your rules for senders, such as "always Normal"
+- Writes reply drafts for you to check and copy
+- Shows a notification for urgent email and close deadlines while it is open in the browser
 - Extracts tasks and deadlines, and reminds you inside Jarvis
 - Remembers what you tell it to remember
 - Shows a daily briefing, and emails it to you if you turn that on
@@ -61,6 +64,12 @@ Other commands, each after `docker compose exec api python -m app.cli`:
 ## Email the briefing to yourself
 
 It is off until you turn it on: **Settings**, then **Turn it on at Google** under "Briefing by email". Google asks for a permission of its own to send mail, because the reading permission cannot. Jarvis uses it only for the briefing, to your own address. Settings lists the last emails, and **Stop sending it** turns it off. See [email setup](docs/email-setup.md#email-the-briefing).
+
+## Rules, reply drafts and notifications
+
+- **Sender rules.** Open an email and choose its priority. Jarvis then asks whether all mail from that address should have it. Settings lists the rules. A choice for a single email wins over a rule.
+- **Reply drafts.** On the page of an email, say what the reply should say, or leave it empty, and press "Write a draft". New mail that needs a reply gets one by itself, after all other mail has been read. That can be turned off in Settings. You copy the text into your mail program. Jarvis cannot send it.
+- **Notifications.** Turn them on under **Settings**, and allow them when the browser asks. Jarvis must stay open in a tab, also minimised.
 
 ## Keep mail for a limited time
 

@@ -27,6 +27,7 @@ class SampleClient:
             "AssistantAnswer": {
                 "reply": "The AI model is switched off, so I cannot answer yet.",
             },
+            "ReplyDraftAnswer": {"language": "English", "reply": "Canned answer"},
             "BriefingWording": {"overview": "Canned answer from the sample client", "top": []},
         }
         return LLMResult(

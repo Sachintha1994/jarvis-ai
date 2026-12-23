@@ -28,11 +28,44 @@ export interface Email {
   /** null until the AI has read it or you have chosen one */
   priority: Priority | null;
   priority_set_by_owner: boolean;
+  /** What you decided for all mail from this sender */
+  sender_rule: Priority | null;
   analysis: Analysis | null;
 }
 
 export interface EmailDetail extends Email {
   body_text: string | null;
+  draft: Draft | null;
+}
+
+/** A reply for you to copy. Jarvis cannot send it. */
+export interface Draft {
+  status: "WAITING" | "READY" | "FAILED";
+  text: string | null;
+  /** What you wanted it to say */
+  wish: string | null;
+  /** False while it only waits for the AI to have time */
+  asked: boolean;
+  problem: string | null;
+  updated_at: string;
+}
+
+export interface SenderRule {
+  id: string;
+  sender: Sender;
+  priority: Priority;
+  email_count: number;
+}
+
+/** Something to show once as a notification */
+export interface Alert {
+  id: string;
+  kind: "URGENT" | "DEADLINE";
+  title: string;
+  /** null for a task */
+  sender: string | null;
+  due_at: string | null;
+  email_id: string | null;
 }
 
 export interface EmailPage {
@@ -201,6 +234,8 @@ export interface Preferences {
   briefing_email: boolean;
   /** The permission was given at Google. It cannot be set here. */
   may_send: boolean;
+  /** Write a reply draft for new mail that needs one, without being asked */
+  draft_replies: boolean;
   /** Older mail is deleted from Jarvis. null keeps everything. */
   keep_mail_days: 90 | 180 | 365 | null;
 }
@@ -262,6 +297,14 @@ export const api = {
   /** Changes it in Jarvis only. null goes back to what the AI said. */
   setPriority: (id: string, priority: Priority | null) =>
     send<EmailDetail>("PATCH", `/gmail/emails/${encodeURIComponent(id)}`, { priority }),
+  draftReply: (id: string, wish: string) =>
+    send<EmailDetail>("POST", `/gmail/emails/${encodeURIComponent(id)}/draft`, { wish: wish || null }),
+  senderRules: () => request<Items<SenderRule>>("/sender-rules"),
+  /** For all mail from an address, also what is already here */
+  setSenderRule: (address: string, priority: Priority) => send<SenderRule>("PUT", "/sender-rules", { address, priority }),
+  removeSenderRule: (id: string) => send<void>("DELETE", `/sender-rules/${id}`),
+  /** Each one is given out once */
+  takeAlerts: () => send<Items<Alert>>("POST", "/alerts/take"),
   sync: () => send<{ job_ids: string[] }>("POST", "/gmail/sync"),
   tasks: (view: "open" | "done") => request<Items<Task>>(`/tasks?view=${view}`),
   addTask: (task: TaskChanges) => send<Task>("POST", "/tasks", task),

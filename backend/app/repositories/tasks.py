@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import case, func, select
@@ -40,6 +41,20 @@ class TaskRepository:
             .order_by(Task.due_at.nulls_last(), rank, Task.created_at.desc(), Task.id)
         )
         return (await self._session.scalars(query.limit(limit))).all()
+
+    async def due_between(
+        self, user_id: uuid.UUID, start: datetime, end: datetime
+    ) -> Sequence[Task]:
+        found = await self._session.scalars(
+            select(Task)
+            .where(
+                Task.user_id == user_id,
+                Task.status.in_(OPEN_TASKS),
+                Task.due_at.between(start, end),
+            )
+            .order_by(Task.due_at, Task.created_at, Task.id)
+        )
+        return found.all()
 
     async def closed(self, user_id: uuid.UUID, limit: int) -> Sequence[Task]:
         query = (

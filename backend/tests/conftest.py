@@ -97,6 +97,8 @@ async def owner_id(database: Database) -> uuid.UUID:
             display_name="Owner",
             # Otherwise the worker's jobs depend on the time of day the tests run
             briefing_enabled=False,
+            # Otherwise each email that needs a reply asks the scripted model twice
+            draft_replies=False,
         )
         session.add(owner)
         await session.commit()

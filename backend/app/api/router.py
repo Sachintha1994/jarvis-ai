@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from app.api import (
+    alerts,
     approvals,
     assistant,
     auth,
@@ -11,6 +12,7 @@ from app.api import (
     health,
     jobs,
     mailboxes,
+    sender_rules,
     settings,
     tasks,
 )
@@ -24,6 +26,7 @@ def build_router() -> APIRouter:
     guarded = APIRouter(dependencies=[Depends(limit_requests), Depends(check_origin)])
     guarded.include_router(auth.router)
     for private in (
+        alerts.router,
         approvals.router,
         assistant.router,
         briefings.router,
@@ -33,6 +36,7 @@ def build_router() -> APIRouter:
         gmail.outlook,
         jobs.router,
         mailboxes.router,
+        sender_rules.router,
         settings.router,
         tasks.router,
     ):

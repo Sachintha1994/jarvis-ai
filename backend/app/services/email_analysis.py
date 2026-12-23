@@ -21,6 +21,7 @@ from app.models import (
     User,
 )
 from app.repositories.emails import EmailRepository, EmailRow
+from app.services.drafts import plan_draft
 from app.services.tasks import add_tasks_from_mail
 
 FREQUENT_CONTACT_COUNT = 3
@@ -156,8 +157,8 @@ class EmailAnalysisStore:
             priority = settle_priority(
                 analysis, deadline, email.received_at, promotion=email.promotion
             )
-            # The owner may have judged the mail before the model came to it
-            chosen = Priority(row.email.owner_priority or priority)
+            # The owner may have judged the mail or its sender before the model came to it
+            chosen = Priority(row.owners_priority or priority)
             if not unasked and model != SAMPLE_MODEL and chosen != Priority.SPAM:
                 await add_tasks_from_mail(
                     session, user_id, email_id, analysis.action_items, chosen, deadline
@@ -174,6 +175,9 @@ class EmailAnalysisStore:
                 prompt_version=prompt_version,
             )
             row.email.processing_status = ProcessingStatus.ANALYSED
+            wants_reply = analysis.requires_reply and not unasked and chosen != Priority.SPAM
+            if wants_reply and model != SAMPLE_MODEL:
+                await plan_draft(session, user_id, row)
             await session.commit()
 
     async def mark_failed(self, email_id: uuid.UUID, user_id: uuid.UUID) -> None:
