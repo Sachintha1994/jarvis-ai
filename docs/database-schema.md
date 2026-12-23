@@ -124,7 +124,7 @@ erDiagram
 |---|---|---|
 | `contacts` **added** | user_id, display_name, importance (`HIGH`, `NORMAL`, `LOW`), importance_source (`OWNER`, `INFERRED`), notes | (user_id) |
 | `email_addresses` **added** | user_id, contact_id, address, display_name | unique (user_id, address). Stored in lower case. |
-| `emails` | connected_account_id, sender_id, direction (`INCOMING`, `OUTGOING`), gmail_message_id, gmail_thread_id, subject, snippet, body_text, recipients, labels, received_at, processing_status (`PENDING`, `ANALYSED`, `FAILED`, `NOT_NEEDED`) | unique (connected_account_id, gmail_message_id); (connected_account_id, received_at, id); (connected_account_id, gmail_thread_id); GIN on recipients. No body or snippet is kept for outgoing mail. |
+| `emails` | connected_account_id, sender_id, direction (`INCOMING`, `OUTGOING`), gmail_message_id, gmail_thread_id, subject, snippet, body_text, recipients, labels, received_at, processing_status (`PENDING`, `ANALYSED`, `FAILED`, `NOT_NEEDED`), owner_priority (the owner's own choice, which wins over the one in `email_summaries`) | unique (connected_account_id, gmail_message_id); (connected_account_id, received_at, id); (connected_account_id, gmail_thread_id); GIN on recipients. No body or snippet is kept for outgoing mail. |
 | `email_summaries` | email_id, priority (`URGENT`, `IMPORTANT`, `NORMAL`, `SPAM`), summary, requires_reply, action_items, deadline, deadline_text, model, prompt_version | unique `email_id`; (priority) |
 
 `sender` and `subject` in the plan's summary output are joined from `emails` in the API response. The model does not repeat them, so it cannot change them.
@@ -170,6 +170,7 @@ LangGraph's PostgreSQL checkpointer creates its own tables. They live in a `lang
 | 0006, 0008 | Tables for WhatsApp, and their removal. 0008 leaves them alone if they hold anything. |
 | 0007 | Lowers the priority of stored promotions |
 | 0009 | `notification_logs`, the send permission, briefing by email, the limit for stored mail |
+| 0010 | The owner's own priority for an email |
 
 ## What is deleted, and when
 

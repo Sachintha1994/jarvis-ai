@@ -32,6 +32,7 @@ What was decided, why, and where the project differs from [the plan](../JARVIS_A
 
 ## Data
 
+- **The owner's priority for an email is stored beside the model's, not over it** (2026-12-23). So reading the mail again cannot undo it, the owner can go back, and mail that the model has not read can have one. It changes nothing in the mailbox, tasks already made from the mail, or briefings already written.
 - **Mail is kept until the owner sets a limit**, because deleting needs their decision. With a limit, emails, summaries and briefings go. Tasks stay, without the link to the email. The mailbox itself is never changed.
 - **Outgoing mail is stored without its text**, only to know what was answered and who matters.
 - **LangGraph's tables are in their own schema**, made by its own setup command. State holds IDs, not text, and is deleted when a run ends.

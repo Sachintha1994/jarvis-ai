@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError, NotFoundError
-from app.models import User
+from app.models import Direction, Priority, User
 from app.repositories.emails import EmailFilter, EmailRepository, EmailRow
 
 
@@ -46,6 +46,17 @@ class EmailService:
         if row is None:
             raise NotFoundError("Email not found")
         return row
+
+    async def set_priority(
+        self, email_id: uuid.UUID, user_id: uuid.UUID, priority: Priority | None
+    ) -> EmailRow:
+        """Only in Jarvis, because it can only read the mailbox."""
+        row = await self.get(email_id, user_id)
+        if row.email.direction != Direction.INCOMING:
+            raise NotFoundError("Email not found")
+        row.email.owner_priority = priority
+        await self._session.commit()
+        return await self.get(email_id, user_id)
 
     async def day(self, user_id: uuid.UUID, day: date) -> tuple[datetime, datetime]:
         """The start and end of a day in the owner's timezone."""

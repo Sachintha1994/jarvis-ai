@@ -63,6 +63,7 @@ Output: priority, summary, requires_reply, action_items, deadline and the exact 
 - A deadline is kept only if the quoted text is in the email and the date is plausible. A date without a time means the end of that day in the owner's timezone.
 - `SPAM` never gets action items, a deadline or a reply flag, because spam often makes demands. Neither does an offer, which is what the model calls kind `OFFER` and Gmail a promotion, and an offer is never more than `NORMAL`.
 - When there is something to do, a deadline today or tomorrow makes the priority `URGENT`, and a later one at least `IMPORTANT`. Small models find the date but often still say `NORMAL`.
+- A priority the owner chose is stored apart and wins over all of this, also when the mail is read again. If the owner called it `SPAM` before the model came to it, it makes no tasks.
 - Answers that are too long are cut.
 
 Before the model sees the text, each link is cut to its site and repeated lines go, because tracking links can be most of a mail. Of a Gmail promotion only the first 1,500 characters are read, after all other mail.

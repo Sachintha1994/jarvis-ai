@@ -6,6 +6,7 @@ export interface Sender {
 }
 
 export interface Analysis {
+  /** What the AI said. The one that counts is the email's own. */
   priority: Priority;
   summary: string;
   requires_reply: boolean;
@@ -24,6 +25,9 @@ export interface Email {
   snippet: string;
   received_at: string;
   processing_status: "PENDING" | "ANALYSED" | "FAILED" | "NOT_NEEDED";
+  /** null until the AI has read it or you have chosen one */
+  priority: Priority | null;
+  priority_set_by_owner: boolean;
   analysis: Analysis | null;
 }
 
@@ -255,6 +259,9 @@ export const api = {
   emails: (params: Record<string, string>) =>
     request<EmailPage>(`/gmail/emails?${new URLSearchParams(params)}`),
   email: (id: string) => request<EmailDetail>(`/gmail/emails/${encodeURIComponent(id)}`),
+  /** Changes it in Jarvis only. null goes back to what the AI said. */
+  setPriority: (id: string, priority: Priority | null) =>
+    send<EmailDetail>("PATCH", `/gmail/emails/${encodeURIComponent(id)}`, { priority }),
   sync: () => send<{ job_ids: string[] }>("POST", "/gmail/sync"),
   tasks: (view: "open" | "done") => request<Items<Task>>(`/tasks?view=${view}`),
   addTask: (task: TaskChanges) => send<Task>("POST", "/tasks", task),

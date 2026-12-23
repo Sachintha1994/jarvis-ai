@@ -53,6 +53,10 @@ class Email(RecordMixin, Base):
             "processing_status IN ('PENDING', 'ANALYSED', 'FAILED', 'NOT_NEEDED')",
             name="processing_status",
         ),
+        CheckConstraint(
+            "owner_priority IN ('URGENT', 'IMPORTANT', 'NORMAL', 'SPAM')",
+            name="owner_priority",
+        ),
     )
 
     connected_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("connected_accounts.id"))
@@ -68,6 +72,9 @@ class Email(RecordMixin, Base):
     labels: Mapped[list[str]] = mapped_column(JSONB)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     processing_status: Mapped[str] = mapped_column(Text)
+    # The owner's own choice, which wins over the model's. Here and not in the summary, so that
+    # reading the mail again cannot change it, and mail without a summary can have one.
+    owner_priority: Mapped[str | None] = mapped_column(Text)
 
 
 class EmailSummary(RecordMixin, Base):
