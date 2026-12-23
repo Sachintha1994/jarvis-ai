@@ -23,7 +23,7 @@ export function Overview() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-muted">{today()}</p>
-          <h1 className="mt-0.5 text-2xl font-semibold text-balance sm:text-3xl">
+          <h1 className="mt-0.5 text-2xl font-medium text-balance sm:text-3xl">
             {data ? headline(data) : "Overview"}
           </h1>
         </div>
@@ -276,9 +276,9 @@ function Figure({ label, icon, tone = "text-muted", value, note, href }: { label
           {label}
         </a>
       </dt>
-      <dd className="mt-1 wide text-3xl font-semibold">
+      <dd className="mt-1 large text-3xl font-medium">
         {value === null ? <span aria-label="Not known yet">–</span> : value.toLocaleString("en")}
-        {note && <span className="ml-2 text-sm font-normal text-muted">{note}</span>}
+        {note && <span className="ml-2 text-sm font-normal tracking-tight text-muted">{note}</span>}
       </dd>
     </div>
   );

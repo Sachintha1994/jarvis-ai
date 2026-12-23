@@ -39,9 +39,9 @@ What was decided, why, and where the project differs from [the plan](../JARVIS_A
 ## Screens
 
 - **What needs the owner comes first.** The overview opens with urgent mail and replies. Statistics are at the bottom.
-- **The owner's palette** (2026-12-23): steel C9D0D6, slate 6F7780, lime C7FF2E, black 0A0A0A, ivory F7F7F1. The other shades lie between them, in `index.css`. Lime marks where you are and what waits for you, always with black on it, because lime text on a light page cannot be read. Red is the one colour from outside, only for urgent, overdue and failed.
+- **The owner's palette** (2026-12-23): steel C9D0D6, slate 6F7780, lime C7FF2E, black 0A0A0A, ivory F7F7F1. The other shades lie between them, in `index.css`. Lime is the primary colour: the main button, where you are, and what waits for you, always with black on it, because lime text on a light page cannot be read. Red is the one colour from outside, only for urgent, overdue and failed.
 - **Colour never stands alone.** An icon or a word always goes with it.
-- **Mona Sans, served by Jarvis itself.** One free font (OFL) with a wide cut for titles. The page loads nothing from another site. It has no Sinhala letters, so those come from the system font.
+- **TASA Orbiter, served by Jarvis itself.** The owner chose the look from a picture. Of 55 free fonts compared with it, this one (OFL) has the closest letters. The name of the font in the picture is not known. The page loads nothing from another site. It has no Sinhala letters, so those come from the system font.
 - **No icon package.** The icons are in `icons.tsx`.
 - **On a phone the daily screens are in a bar at the bottom**, within reach of the thumb. The others are behind "More".
 
